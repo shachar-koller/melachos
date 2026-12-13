@@ -19,7 +19,7 @@ const html = source
     return '<style>' + css + '</style>'
   })
 if (inlined !== 2) throw Error('Check the Vite asset paths before packaging')
-const licenses = ['three', '@fontsource-variable/nunito-sans', '@fontsource/pixelify-sans'].map((pkg) =>
+const licenses = ['three', '@fontsource-variable/nunito-sans'].map((pkg) =>
   read('node_modules/' + pkg + '/LICENSE'),
 )
 writeFileSync('Melachos.html', html + '\n<!--\n' + licenses.join('\n') + '\n-->')

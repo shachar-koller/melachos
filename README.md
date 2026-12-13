@@ -1,12 +1,14 @@
 # Melachos
 
-Explore a flat voxel village and discover the 39 melachos of Shabbos. The village, player, animals, tools and pixel graphics are generated locally. No account or external asset server is required.
+Explore a 3D village and discover the 39 melachos of Shabbos through weekday examples. All scenery, models and lessons are included locally. No account is required.
 
 ## Play
 
-Open **Melachos.html** in a WebGL 2 browser, or run `npm ci` followed by `npm run dev` and follow the printed localhost link. The game starts in the Grain Fields. Click the sprout label to see the first lesson, or click the landscape to capture the mouse and walk to the planting plot.
+Open **Melachos.html** in a WebGL 2 browser. For a local web server, run `npm ci` followed by `npm run dev` and follow the printed localhost link.
 
-Each station has two actions. Left-click to do the displayed action with the appropriate tool, which equips automatically. Right-click for an explanation and choose **Watch demo** or **Try it myself**. Both routes count as discoveries. Skipping a demo leaves an unfinished station available to retry.
+Click the sprout label to see the first lesson or click the landscape to capture the mouse and walk to the planting plot. Left-click to carry out each of the two actions. The tool equips automatically. Right-click for a lesson with a source link, then choose **Watch demo** or **Try it myself**. A demo moves the camera for 15 seconds. Click or press Esc to skip.
+
+The gold diamond on the minimap marks your next undiscovered melacha, or the destination you chose to track. North stays up and the white arrow turns with you. Finishing a lesson saves progress, updates the minimap and leaves you free to walk. Revisit a finished station to replay it.
 
 | Control | Action |
 | --- | --- |
@@ -14,28 +16,45 @@ Each station has two actions. Left-click to do the displayed action with the app
 | Space, Shift, Ctrl | Jump, sneak, sprint |
 | Tab | Toggle first and third person |
 | E, number keys, wheel | Inventory, select a slot, cycle the hotbar |
-| M, J | Map or field book. Select an entry to track it or travel to it |
+| M, J | Open the map or field book. Select an entry to track it or travel to it |
 | Left click, right click | Perform an action or open the lesson |
 | Enter, F, arrow keys | Keyboard alternatives for left click, right click and look |
 | Esc, ? | Release the mouse or leave an overlay, open controls |
 | Touch | Drag to look, steer with the thumb pad, tap the action buttons |
 
-Away from stations, select wheat, wool or stone and aim at the ground. Right-click to build, left-click to break your blocks and middle-click to copy the targeted material. The village itself stays intact. Progress and up to 500 placed blocks are saved locally in the browser. The offline file and localhost have separate saves.
+Away from stations, select wheat, wool or stone and aim at the ground. Right-click to build, left-click to break your blocks and middle-click to copy the targeted material. The village itself stays intact. Progress and up to 500 blocks are saved in the browser. The offline file and localhost have separate saves.
 
 ## Learning notes
 
-The scenes represent weekday work. They introduce categories of creative work we refrain from on Shabbos. The game uses a common teaching list that counts ruling lines separately and groups salting with treating hides. The Shocheit demonstration uses symbolic tiles. The simplified examples are for study. Ask a qualified rabbi about practical observance.
+The game follows [Mishnah Shabbos 7:2](https://www.sefaria.org/Mishnah_Shabbat.7.2) and the discussion on [Shabbos 73a](https://www.sefaria.org/Shabbat.73a) through [75b](https://www.sefaria.org/Shabbat.75b). Each station gives a Hebrew name and a daf to study. The two prompts are stages of a visual demonstration. They do not define a minimum measure of liability. The scenes simplify the work and the passage of time. Ask a qualified rabbi about practical observance.
 
-The lesson outline draws on [Mishnah Shabbos 7:2](https://www.sefaria.org/Mishnah_Shabbat.7.2) and [Chabad’s overview of the 39 melachos](https://www.chabad.org/library/article_cdo/aid/102032/jewish/The-39-Melachot.htm).
+| Stations | Map heading | Study focus |
+| --- | --- | --- |
+| 1–11 | Sidura d’Pas | The order of making bread. [Shabbos 73b](https://www.sefaria.org/Shabbat.73b) explains sowing before plowing. [Shabbos 74b](https://www.sefaria.org/Shabbat.74b) explains why the Mishnah mentions baking when dyes were cooked in the Mishkan. |
+| 12–24 | Sidura d’Beged | From shearing to a repairable seam. See [Shabbos 105a](https://www.sefaria.org/Shabbat.105a) on weaving and heddles and [74b](https://www.sefaria.org/Shabbat.74b) on knots and stitches. |
+| 25–31 | Sidura d’Or | The Mishnah’s deer sequence. [Shabbos 106b](https://www.sefaria.org/Shabbat.106b) discusses confinement. [75a](https://www.sefaria.org/Shabbat.75a) distinguishes taking life and the additional issue of coloring. [75b](https://www.sefaria.org/Shabbat.75b) counts salting with tanning and adds ruling lines. |
+| 32–33 | Writing | Two letters and erasing for new writing. See [Shabbos 103a](https://www.sefaria.org/Shabbat.103a) and [75b](https://www.sefaria.org/Shabbat.75b). |
+| 34–37 | Building and fire | Building, demolition, extinguishing and kindling. See [Shabbos 102b](https://www.sefaria.org/Shabbat.102b) and [31b](https://www.sefaria.org/Shabbat.31b). |
+| 38–39 | Finishing and Hotza’ah | Finishing a stone and transferring between domains. See [Shabbos 75b](https://www.sefaria.org/Shabbat.75b) and [2a](https://www.sefaria.org/Shabbat.2a). |
+
+Rav Pappa explicitly uses the bread sequence on Shabbos 74b. The other map headings are teaching labels for consecutive groups in the Mishnah. The Shocheit animation depicts the captured deer being slaughtered. The hide remains on the body until the separate Mafshit lesson. This illustrates the Shabbos category of netilas neshama. It is not training in the laws or practice of shechita.
 
 ## Development
 
-Use a current Node.js LTS release. Run `npm run build` to type-check the TypeScript, produce the static site in `dist/` and regenerate the portable HTML. Run `npm test` with Google Chrome installed to run the Playwright walkthrough and capture screenshots in the ignored screenshots directory.
+Use a current Node.js LTS release. Run `npm run build` to type-check the TypeScript, produce the site in `dist/` and regenerate the portable HTML. With Google Chrome installed, run `npm test` for a 39-station walkthrough and `node tests/look.mjs` for offline desktop and touch-layout checks. Screenshots go into the ignored screenshots directory. With the dev server on port 5173, run `node tests/review.mjs 0 11` to capture both stages of any zero-based station indices.
 
-- `src/lessons.ts` contains the lesson descriptions, steps and locations.
-- `src/workshop.ts` builds the before, intermediate and completed models.
-- `src/world.ts` and `src/blocks.ts` generate the village and actors with Three.js.
-- `src/build.ts` handles player-built blocks.
+- `src/lessons.ts` contains explanations, source references, captions and coordinates.
+- `src/atlas.ts` draws the shared terrain, minimap and full map.
+- `src/workshop.ts` animates the learning stations.
+- `src/model.ts`, `src/actors.ts`, `src/world.ts` and `src/nature.ts` generate the models and landscape.
+- `src/build.ts` and `src/blocks.ts` handle player-built blocks.
 - `src/main.ts` handles the camera, input, UI, tutorial sequences and progress.
 
-Three.js, Pixelify Sans and Nunito Sans are distributed under their respective licenses, included in the portable file.
+## Credits
+
+The portable file includes licenses for Three.js and Nunito Sans. The landscape uses [Poly Haven CC0 assets](https://polyhaven.com/license), converted to WebP for local play.
+
+- [Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
+- [Grass Ground](https://polyhaven.com/a/grass_ground), [Grass Path 2](https://polyhaven.com/a/grass_path_2) and [Farm Soil](https://polyhaven.com/a/farm_soil)
+- [Tree Bark 03](https://polyhaven.com/a/tree_bark_03) and [Rough Wood](https://polyhaven.com/a/rough_wood)
+- [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02), [White Plaster Rough 01](https://polyhaven.com/a/white_plaster_rough_01) and [Old Stone Wall](https://polyhaven.com/a/old_stone_wall)

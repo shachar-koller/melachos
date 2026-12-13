@@ -1,11 +1,13 @@
+import { fullMap, minimap } from './atlas'
+import { colors, areaInfo, observations } from './lessons'
 import { building } from './build'
 import * as T from 'three'
 import { world, obstacles } from './world'
 import { workshop } from './workshop'
-import { avatar, Blocks } from './blocks'
+import { Blocks } from './blocks'
+import { avatar, hands } from './actors'
 import { lessons, items, areas, type Lesson } from './lessons'
-import { img, icons } from './icons'
-import '@fontsource/pixelify-sans/latin-700.css'
+import { img } from './icons'
 import '@fontsource-variable/nunito-sans/index.css'
 import './style.css'
 const el = (id: string) => document.getElementById(id)!
@@ -17,7 +19,7 @@ renderer.autoClear = false
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(72, 1, 0.04, 210)
 const tickWorld = world(scene),
-  stage = workshop(scene),
+  { stage, tick: tickWorkshop } = workshop(scene),
   player = avatar(scene),
   free = building(scene)
 const pos = new T.Vector3(0, 0, 12.95),
@@ -30,26 +32,7 @@ handScene.add(hand, new T.HemisphereLight('#fff9e6', '#c5c9e9', 1.76))
 const light = new T.DirectionalLight('#ffefd3', 2.27)
 light.position.set(-3, 4, 1)
 handScene.add(light)
-const arm = new Blocks()
-arm.add(0, 0, 0.24, 0.235, 0.24, 0.54, '#2872b6')
-arm.add(0, 0, 0.06, 0.24, 0.243, 0.08, '#16477c')
-arm.add(0, 0, 0, 0.242, 0.245, 0.053, '#8bddde')
-arm.add(0, 0, -0.168, 0.226, 0.229, 0.296, '#efa565')
-arm.add(0, 0.115, -0.194, 0.23, 0.012, 0.205, '#ffbf7e')
-arm.bake(hand)
-const textures = icons.map((url) => {
-  const t = new T.TextureLoader().load(url)
-  t.magFilter = T.NearestFilter
-  t.colorSpace = T.SRGBColorSpace
-  return t
-})
-const held = new T.Mesh(
-  new T.PlaneGeometry(0.39, 0.39),
-  new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.35, side: T.DoubleSide }),
-)
-held.position.set(-0.076, 0.197, -0.29)
-held.rotation.set(0.18, -0.39, 0.27)
-hand.add(held)
+const equipModel = hands(hand)
 let yaw = innerWidth / innerHeight < 0.81 ? 0.4 : 0,
   pitch = -0.015,
   third = false,
@@ -57,12 +40,14 @@ let yaw = innerWidth / innerHeight < 0.81 ? 0.4 : 0,
   bob = 0,
   swing = 0,
   slot = 0
+let sceneChanged = true
 function resize() {
   cam.aspect = handCam.aspect = innerWidth / innerHeight
   cam.updateProjectionMatrix()
   handCam.updateProjectionMatrix()
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
   renderer.setSize(innerWidth, innerHeight)
+  sceneChanged = true
 }
 resize()
 window.addEventListener('resize', resize)
@@ -92,7 +77,8 @@ hud.innerHTML = `
   <div><div id="score">Melachos <span></span></div><div id="bar"><div></div></div></div>
  </button>
  <div id="compass"><div id="scale"></div></div>
- <nav><button class="panel" id="map" title="Village map (M)">${img(9)}${key('M')}</button><button class="panel" id="settings" title="Settings and controls">${img(10)}</button></nav>
+ <nav><button class="panel" id="settings" title="Settings and controls">${img(10)}</button>
+ <button id="map" title="Village map (M)"><canvas id="mini" width="320" height="320"></canvas><span></span><b>N</b>${key('M')}</button></nav>
  <div id="marker"></div><div id="pin"></div>
  <div id="cross"></div><div id="prompt"></div><div id="toast"></div>
  <div id="tools" class="panel">${items.map((name, i) => '<button data-item="' + i + '" title="' + name + '">' + img(i) + '<small>' + (i + 1) + '</small></button>').join('')}</div>
@@ -105,6 +91,15 @@ const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#to
 el('marker').onclick = () => {
   if (nearby) lesson(nearby)
 }
+const renderMap = minimap(el('mini') as HTMLCanvasElement)
+let previous = Number(localStorage.getItem('melachos.last') ?? -1)
+function destination() {
+  return (
+    waypoint ??
+    lessons.find((l) => !done.has(l.i) && l.i > previous) ??
+    lessons.find((l) => !done.has(l.i))
+  )
+}
 function score() {
   el('score').querySelector('span')!.textContent = done.size + ' / 39'
   el('bar').firstElementChild!.setAttribute('style', 'width:' + (done.size / 39) * 100 + '%')
@@ -112,9 +107,7 @@ function score() {
 score()
 function equip(i: number, notify = true) {
   slot = i
-  held.material.map = textures[i]
-  held.material.needsUpdate = true
-  held.visible = !!i
+  equipModel(i)
   toolButtons.forEach((b, j) => b.classList.toggle('selected', slot === j))
   if (notify) toast(items[i], 1)
 }
@@ -148,6 +141,7 @@ function project(l: Lesson, y: number) {
   }
 }
 function updateHUD() {
+  renderMap(pos, yaw, done, destination())
   heading = ((((-yaw * deg + 180) % 360) + 360) % 360) - 180
   el('scale').style.transform = 'translateX(' + (-heading * 40) / 15 + 'px)'
   let best = Infinity,
@@ -167,7 +161,7 @@ function updateHUD() {
   marker.hidden = !focus
   if (focus) {
     const l = focus,
-      { x, y } = project(l, l.i < 4 ? 1.23 : l.i === 11 ? 2 : 2.48)
+      { x, y } = project(l, l.i < 4 ? 1.23 : l.i === 11 || (l.i >= 24 && l.i <= 26) ? 1.96 : 2.48)
     const gap = l.name.length > 12 ? 134 : 92
     marker.style.left = Math.max(gap, Math.min(innerWidth - gap, x)) + 'px'
     const nearCrosshair = Math.abs(x - innerWidth / 2) < gap && y < innerHeight / 2 + 102
@@ -192,12 +186,11 @@ function updateHUD() {
   nearby = focus
   target = focus && distance(focus) < 4.45 ? focus : undefined
   const prompt = el('prompt')
+  const action = target && (states[target.i] === 2 ? 'Replay' : target.steps[states[target.i]])
   const hint = target
     ? touch
-      ? target.steps[states[target.i] % 2]
-      : '<b class="mouse"></b>' +
-        target.steps[states[target.i] % 2] +
-        ' <b class="mouse right"></b> Learn'
+      ? action!
+      : '<b class="mouse"></b>' + action! + ' <b class="mouse right"></b> Learn'
     : !active && !touch
       ? '<b class="mouse"></b> Click to explore'
       : ''
@@ -269,11 +262,17 @@ function animateBurst(dt: number) {
   particles.instanceMatrix.needsUpdate = true
 }
 function finish(l: Lesson) {
+  const first = !done.has(l.i)
+  if (first) {
+    previous = l.i
+    localStorage.setItem('melachos.last', String(previous))
+  }
   done.add(l.i)
   localStorage.setItem(saveKey, JSON.stringify([...done]))
   score()
-  chime()
+  if (first && l.i !== 25) chime()
   if (waypoint === l) waypoint = undefined
+  toast(done.size === 39 && first ? 'All 39 discovered!' : '✓ ' + l.name + ' · ' + l.english, 2.2)
 }
 function lock() {
   if (menu || film) return
@@ -334,7 +333,7 @@ function settings() {
  ]
    .map(([k, v]) => '<div>' + key(k) + ' ' + v + '</div>')
    .join('')}</div>
- <p>Walk toward a label. Use the suggested tool twice or watch the demonstration. You can also drag to look and use the arrow keys to aim.</p>
+ <p>The gold diamond on the minimap marks the next melacha. Walk up to a station and follow its two prompts, or right-click to watch a demo. You can also drag to look or use the arrow keys.</p>
  <div class="actions"><button id="sound">Sound ${muted ? 'off' : 'on'}</button><button id="home">Return to spawn</button><button class="primary" id="resume">Resume</button></div>`,
   )
   el('sound').onclick = () => {
@@ -373,12 +372,17 @@ function inventory() {
   el('read').onclick = () => journal()
   el('resume').onclick = () => close()
 }
+const detailView = [4, 5, 6, 7, 8, 9, 13, 20, 21, 22, 23, 27, 28, 29, 30]
 function visit(l: Lesson) {
   toastUntil = 0
-  pos.set(l.x + 3.06 * l.face, 0, l.z)
+  pos.set(l.x + (detailView.includes(l.i) ? 2.19 : 3.06) * l.face, 0, l.z)
   vy = 0
   yaw = (l.face * Math.PI) / 2
-  pitch = l.i < 4 ? -0.37 : -0.16
+  pitch = detailView.includes(l.i)
+    ? -0.32
+    : l.i < 4 || (l.i >= 24 && l.i <= 26) || (l.i >= 33 && l.i <= 36)
+      ? -0.37
+      : -0.16
   waypoint = undefined
   third = false
   target = l
@@ -386,12 +390,12 @@ function visit(l: Lesson) {
   close()
 }
 function lesson(l: Lesson, back = '') {
-  const near = distance(l) < 7.8
+  const near = distance(l) <= 8
   show(
     'lesson',
     l.name,
     `<div class="about">${img(l.tool || 8)}<div><h2>${l.english}</h2><small>${areas[l.area]} · ${l.i + 1} / 39 ${done.has(l.i) ? ' · ✓ Discovered' : ''}</small></div></div>
- <p>${l.info}</p><div class="recipe"><b>${items[l.tool]}</b><span>1. ${l.steps[0]}</span><span>2. ${l.steps[1]}</span></div>
+ <p>${l.info}</p><div class="source"><strong dir="rtl" lang="he">${l.hebrew}</strong><span>Mishnah Shabbos 7:2 · <a target="_blank" rel="noopener" href="https://www.sefaria.org/Shabbat.${l.daf}">Shabbos ${l.daf} ↗</a></span></div><div class="recipe"><b>Practice</b><span>1. ${l.steps[0]}</span><span>2. ${l.steps[1]}</span></div>
  <div class="actions">${back ? '<button id="back">‹ Back</button>' : ''}
  ${near ? '<button id="demo">▶ Watch demo</button><button class="primary" id="practice">Try it myself</button>' : '<button id="track">Track</button><button class="primary" id="visit">Go there</button>'}</div>`,
   )
@@ -411,26 +415,21 @@ function lesson(l: Lesson, back = '') {
     }
   }
 }
-function journal(map = false, area = target?.area ?? 0) {
+function journal(map = false, area = target?.area ?? destination()?.area ?? 0) {
   const list = lessons.filter((l) => l.area === area)
-  const gx = (x: number) => ((x + 33) / 66) * 100,
-    gz = (z: number) => ((z + 40) / 82) * 100
+  const next = destination()
   show(
     map ? 'map' : 'journal',
     map ? 'Village map' : 'Field book',
     `
- <div class="tabs">${areas.map((name, i) => '<button class="' + (area === i ? 'primary' : '') + '" data-area="' + i + '">' + name + '</button>').join('')}</div>
+ <div class="tabs">${areas.map((name, i) => `<button class="${area === i ? 'primary' : ''}" style="--hue:${colors[i]}" data-area="${i}">${name}<small>${areaInfo[i]}</small></button>`).join('')}</div>
  <div class="content">${
    map
-     ? `<div class="mapview">
- ${[0, -21.7, 21.7].map((x) => '<div class="road" style="left:' + gx(x) + '%"></div>').join('')}
- ${[-34, -5, 14].map((z) => '<div class="road across" style="top:' + gz(z) + '%"></div>').join('')}
- ${lessons.map((l) => '<button title="' + l.name + '" class="dot ' + (l.area === area ? 'here' : '') + '" data-index="' + l.i + '" style="left:' + gx(l.x) + '%;top:' + gz(l.z) + '%">' + (done.has(l.i) ? '✓' : l.i + 1) + '</button>').join('')}
- <b style="left:${gx(pos.x)}%;top:${gz(pos.z)}%;transform:rotate(${-yaw}rad)">▲</b></div>`
-     : '<p>On Shabbos we refrain from 39 categories of creative work associated with the Mishkan, the portable sanctuary. Explore these weekday examples to learn what each one means.</p>'
+     ? fullMap(pos, yaw, area, done, next)
+     : '<p>The Mishnah lists 39 avos melachos. Rav Pappa calls the bread sequence Sidura d’Pas (Shabbos 74b). The other headings group the remaining melachos in Mishnah order.</p>'
  }
  <div class="entries">${list.map((l) => '<button data-index="' + l.i + '"><b>' + (done.has(l.i) ? '✓' : l.i + 1) + '</b><div>' + l.name + '<small>' + l.english + '</small></div></button>').join('')}</div></div>
- <footer>${done.size} of 39 discovered <button id="switch">${map ? 'Field book' : 'Village map'} ›</button></footer>`,
+ <footer>${next ? '◆ ' + next.name + ' · ' + Math.round(distance(next)) + ' m' : 'All 39 discovered'} <button id="switch">${map ? 'Field book' : 'Village map'} ›</button></footer>`,
   )
   document
     .querySelectorAll<HTMLButtonElement>('[data-area]')
@@ -442,7 +441,7 @@ function journal(map = false, area = target?.area ?? 0) {
 }
 function demo(l: Lesson) {
   close(false)
-  unlock()
+  lock()
   film = l
   filmTime = phase = 0
   states[l.i] = 0
@@ -454,60 +453,49 @@ function demo(l: Lesson) {
 }
 function endFilm(complete: boolean) {
   const l = film!
+  el('film').innerHTML = ''
   hud.classList.remove('watch')
   film = undefined
   if (complete) {
     finish(l)
-    result(l, true)
+    active = touch || !!document.pointerLockElement
   } else {
     states[l.i] = 0
     stage(l.i, 0)
-    lesson(l)
+    active = !!document.pointerLockElement
   }
 }
 function movie(dt: number) {
   const l = film!
   filmTime += dt
   const t = filmTime,
-    h = l.i < 4 ? 0.28 : l.i === 11 || l.i === 24 ? 0.78 : 1.18
+    h =
+      l.i < 4
+        ? 0.28
+        : l.i === 11 || (l.i >= 24 && l.i <= 26)
+          ? 0.78
+          : l.i >= 33 && l.i <= 36
+            ? 0.65
+            : 1.18
+  const overhead = detailView.includes(l.i)
+  const radius = overhead ? 1.57 : l.i === 25 ? 2.57 : 2.78
   cam.position.set(
-    l.x + l.face * (3.28 - 0.68 * Math.sin(t * 0.31)) * Math.max(1, 0.74 / cam.aspect),
-    h + 1.66,
-    l.z + Math.sin(t * 0.31 - 1.55) * 1.43,
+    l.x + l.face * (radius - 0.46 * Math.sin(t * 0.21)) * Math.max(1, 0.74 / cam.aspect),
+    h + (overhead ? 1.83 : l.i === 25 ? 1.22 - 0.48 * T.MathUtils.clamp((t - 5) / 5, 0, 1) : 1.48),
+    l.z + Math.sin(t * 0.21 - 1.55) * 0.846,
   )
-  cam.lookAt(l.x, h - (cam.aspect < 0.8 ? 0.7 : 0.26), l.z)
+  cam.lookAt(l.x, h - (cam.aspect < 0.8 ? 0.7 : l.i === 25 ? 0.15 : 0.26), l.z)
   player.group.visible = false
-  el('timeline').style.width = Math.min(100, t * 10) + '%'
-  const n = t > 6.7 ? 2 : t > 3.4 ? 1 : 0
+  el('timeline').style.width = Math.min(100, (t / 15) * 100) + '%'
+  const n = t > 10 ? 2 : t > 5.6 ? 1 : 0
   if (n > phase) {
     phase = n
     stage(l.i, n)
     states[l.i] = n
-    burst(l)
-    sound(n === 1 ? 370 : 555, 0.28)
-    el('film').querySelector('span')!.textContent = n + '. ' + l.steps[n - 1]
+    if (l.i !== 25) sound(n === 1 ? 370 : 555, 0.28)
+    el('film').querySelector('span')!.textContent = observations[l.i][n - 1]
   }
-  if (t > 10) endFilm(true)
-}
-function result(l: Lesson, watched = false) {
-  const next = lessons.find((v) => !done.has(v.i) && v.i > l.i) ?? lessons.find((v) => !done.has(v.i))
-  show(
-    'result',
-    next ? '✓ ' + l.name : 'All 39 discovered!',
-    `
- <h2>${l.english}</h2><p>${l.info}</p>
- <div class="recipe"><b>${done.size} / 39 discovered</b>${next ? '<span>Next · ' + next.name + ' — ' + next.english + '</span>' : '<span>You explored every category of melacha. Revisit any station in your field book.</span>'}</div>
- <div class="actions"><button id="again">${watched ? 'Try it myself' : '▶ Watch demo'}</button><button id="resume">Explore</button>${next ? '<button class="primary" id="next">Next station</button>' : ''}</div>`,
-  )
-  el('resume').onclick = () => close()
-  el('again').onclick = () => {
-    if (watched) {
-      states[l.i] = 0
-      stage(l.i, 0)
-      visit(l)
-    } else demo(l)
-  }
-  if (next) el('next').onclick = () => visit(next)
+  if (t > 15) endFilm(true)
 }
 function use(right = false) {
   if (menu || film) return
@@ -539,18 +527,13 @@ function use(right = false) {
     return
   }
   if (slot !== l.tool) equip(l.tool, false)
+  if (l.i === 25) swing = 0
   const n = (states[l.i] = (states[l.i] % 2) + 1)
   stage(l.i, n)
-  burst(l)
-  sound(240 + n * 50, 0.2, 0.08, 0, 'triangle')
+  if (n === 2 && l.i !== 25) burst(l)
+  if (l.i !== 25) sound(240 + n * 50, 0.2, 0.08, 0, 'triangle')
   toastUntil = 0
-  if (n === 2) {
-    finish(l)
-    toast('✓ ' + l.english, 1)
-    window.setTimeout(() => {
-      if (!film && !menu && states[l.i] === 2) result(l)
-    }, 800)
-  }
+  if (n === 2) finish(l)
 }
 el('settings').onclick = el('help').onclick = settings
 el('bag').onclick = inventory
@@ -651,7 +634,11 @@ document.addEventListener('mousemove', (e) => {
 })
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 canvas.addEventListener('pointerdown', (e) => {
-  if (menu || film) return
+  if (film) {
+    endFilm(false)
+    return
+  }
+  if (menu) return
   const locked = !!document.pointerLockElement
   if (e.button === 1) {
     const block = free.pick()
@@ -798,11 +785,15 @@ function view() {
   }
   hand.scale.setScalar(Math.min(1, 0.55 + cam.aspect * 0.49))
   hand.position.set(
-    Math.min(0.61, cam.aspect * 0.33) + wave * 0.029 - strike * 0.19,
-    -0.43 + bounce * 0.022 + 0.008 * Math.sin(clock * 2.4) + strike * 0.059,
+    Math.min(0.54, cam.aspect * 0.31) + wave * 0.029 - strike * 0.19,
+    -0.46 -
+      (slot === 0 ? 0.207 * (1 - strike) : 0) +
+      bounce * 0.022 +
+      0.008 * Math.sin(clock * 2.4) +
+      strike * 0.059,
     -0.69 - strike * 0.21,
   )
-  hand.rotation.set(0.52 - strike * 0.68, -0.46 + wave * 0.08 - strike * 0.23, 0.02 + strike * 0.42)
+  hand.rotation.set(0.39 - strike * 0.68, -0.27 + wave * 0.08 - strike * 0.23, 0.02 + strike * 0.42)
 }
 let last = performance.now()
 function run() {
@@ -810,6 +801,11 @@ function run() {
     dt = Math.min(0.1, (now - last) * 0.001)
   last = now
   clock += dt
+  if (menu && !sceneChanged) {
+    requestAnimationFrame(run)
+    return
+  }
+  sceneChanged = false
   const watching = !!film
   if (film) {
     free.hide()
@@ -826,6 +822,7 @@ function run() {
     }
   }
   tickWorld(clock, pos)
+  tickWorkshop(dt, clock, pos)
   animateBurst(dt)
   renderer.clear()
   renderer.render(scene, cam)
