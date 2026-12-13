@@ -33,41 +33,37 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0) {
   oval(-0.657, y + 0.116, -0.01, 0.135, 0.265, 0.125, cream, -0.57)
   oval(0, y + 0.032, 0, 1.31, 0.554, 0.55, peel > 0 ? '#934537' : coat)
   if (peel > 0) {
-    // Unroll the pelt in strips. The front edge lifts first and the
-    // attached edge follows, leaving the whole hide on the ground.
-    const flat = clamp(peel - 1)
-    for (let j = 0; j <= 38; j++) {
-      const u = j / 38,
-        theta = 2.54 * u - 1.16
-      const open = clamp(peel * 1.44 - 1.18 * u)
-      const spread = clamp((peel - 0.32 * u) / 1.68)
-      const h =
-        (y + 0.032 + 0.278 * Math.sin(theta)) * (1 - flat) +
-        0.036 * flat +
-        Math.sin(spread * Math.PI) * open * 0.47
-      const z = 0.278 * Math.cos(theta) * (1 - open) + open * (0.49 + 0.59 * (1 - u))
-      const x = -0.221 * spread
-      const width = 1.235 * (0.66 + 0.34 * Math.cos(theta)) + 0.093 * Math.sin(j * 0.51) * open
-      m.shape(
-        'board',
-        x,
-        h,
-        z,
-        width,
-        0.031,
-        0.054,
-        coat,
-        'linen',
-        0,
-        0,
-        (theta - Math.PI / 2) * (1 - open),
-      )
-      for (let k = 0; k < 3; k++)
-        if (j % 3 === k) oSpot(x + (noise(j + 14 * k) - 0.5) * width * 0.86, h, z)
+    m.skin = (u, v) => {
+      const theta = 2.72 * v - 1.25
+      const across = 2 * u - 1
+      const open = clamp(peel * 1.36 - v * 1.62)
+      const lift = open * open * (3 - 2 * open)
+      const settle = clamp((peel - 1 - 0.37 * v) / 0.63)
+      const w = 0.565 + 0.055 * Math.sin(v * 12) + 0.028 * Math.cos(v * 27)
+      const x = w * across
+      const radius = 0.287 * Math.sqrt(1 - (x / 0.662) ** 2)
+      const height = y + 0.032 + radius * Math.sin(theta)
+      const arc = Math.sin(lift * Math.PI) * 0.239
+      return [
+        x - 0.154 * lift,
+        height * (1 - lift) +
+          lift * (0.028 + (0.333 + 0.052 * Math.cos(across * 4)) * (1 - settle)) +
+          arc,
+        radius * Math.cos(theta) * (1 - lift) + lift * (1.056 - 0.62 * v),
+      ]
     }
-    function oSpot(x: number, y: number, z: number) {
-      oval(x, y + 0.016, z + 0.016 * (1 - flat), 0.04, 0.013, 0.021, '#f7dcb2')
+    for (let j = 0; j < 46; j++) {
+      const u = noise(j) * 0.82 + 0.09,
+        v = noise(100 + j) * 0.493 + 0.392
+      const [x, h, z] = m.skin(u, v)
+      oval(x, h + 0.005, z + 0.005 * (1 - clamp(peel - 1)), 0.038, 0.014, 0.021, '#f7dcb2')
     }
+    if (m.detail)
+      for (let j = 0; j < 332; j++) {
+        const [x, h, z] = m.skin(noise(334 + j), noise(j))
+        rod(x, h, z, x + 0.023, h + 0.008, z + 0.006, 0.003, j % 2 ? coat : '#8b4b2c')
+      }
+    m.mark(peel === 2 ? 'Detached hide' : 'Lifting hide', ...m.skin(0.45, 0.14))
   }
   if (!deer) {
     for (let j = 0; j < 292; j++) {
@@ -75,17 +71,31 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0) {
         t = -1 + (2 * j) / 292,
         s = Math.sqrt(1 - t * t)
       const h = Math.sin(a) * s
-      if (1 - h < shorn || shorn === 2) continue
-      const size = 0.145 + noise(j) * 0.105
-      oval(
-        0.623 * t,
-        y + 0.055 + 0.293 * h,
-        0.275 * Math.cos(a) * s,
-        size,
-        size * 0.95,
-        size,
-        j % 4 ? '#f4ebd5' : '#e6d9ba',
-      )
+      // Each clipping leaves the moving cutting edge, then lands in the pile.
+      const at = (h > 0.38 ? 0 : 1) + (t + 1) * 0.454
+      const f = clamp((shorn - at) / 0.09)
+      const size = (0.131 + noise(j) * 0.087) * (1 - f * 0.52)
+      const x = 0.623 * t * (1 - f) + (0.74 * noise(j + 9) - 0.62) * f
+      const z = 0.275 * Math.cos(a) * s * (1 - f) + (0.39 + 0.23 * noise(j + 2)) * f
+      const cy =
+        (y + 0.055 + 0.293 * h) * (1 - f) +
+        (0.067 + 0.12 * noise(j + 8)) * f +
+        0.14 * Math.sin(Math.PI * f)
+      m.shape('bud', x, cy, z, size, size * 0.95, size, j % 4 ? '#f4ebd5' : '#e6d9ba', 'linen', a)
+      if (m.detail)
+        for (let k = 0; k < 3; k++)
+          m.shape(
+            'bud',
+            x + size * 0.31 * Math.sin(a + k * 2),
+            cy + size * 0.28 * Math.cos(a + k * 2),
+            z + size * 0.241,
+            size * 0.5,
+            size * 0.52,
+            size * 0.53,
+            cream,
+            'linen',
+            k,
+          )
     }
   } else if (!peel)
     for (const r of [-1, 1])

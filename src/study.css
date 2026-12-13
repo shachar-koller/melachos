@@ -1,0 +1,258 @@
+#hud.watch #film {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inset: 0;
+  position: absolute;
+  pointer-events: auto;
+  background: linear-gradient(#0a131cb8, transparent 20%, transparent 62%, #0c171dd9 86%, #09131b);
+  text-shadow: 0 2px 8px #0007;
+}
+#studyHead {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(12px, 2.5vh, 26px) 3.5vw 0;
+  gap: 14px;
+}
+#studyHead small,
+.chapter {
+  color: #ffda8d;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 850;
+}
+#studyHead h2 {
+  font:
+    700 clamp(23px, 3.5vw, 39px) Georgia,
+    serif;
+  color: #fff8e7;
+  line-height: 1.18;
+  margin-top: 4px;
+}
+#studyHead em {
+  color: #f4c05d;
+}
+#film button {
+  background: #112127d6;
+  border: 1px solid #e4d9bd55;
+  border-radius: 8px;
+  min-width: 40px;
+  min-height: 40px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+#film button:hover {
+  background: #344445;
+  color: #ffdc8c;
+}
+#film #skip {
+  font-size: 15px;
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+#modelPane {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 40px;
+  cursor: grab;
+  touch-action: none;
+}
+#modelPane:active {
+  cursor: grabbing;
+}
+#callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #ffedbe;
+  background: #12242aef;
+  padding: 6px 13px;
+  border: 1px solid #ebc889b5;
+  border-radius: 5px;
+  font-weight: 850;
+  font-size: clamp(13px, 1.5vw, 18px);
+  line-height: 1.3;
+}
+#leader {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: #ffde97;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 1px 2px #080c12);
+  pointer-events: none;
+}
+#leader circle {
+  fill: #ffcb58;
+  stroke: white;
+}
+#cameraTools {
+  position: absolute;
+  right: 3.5%;
+  top: 48%;
+  display: grid;
+  gap: 5px;
+  translate: 0 -50%;
+  font-size: 22px;
+}
+#labels {
+  font-size: 16px;
+}
+#labels[aria-pressed='false'] {
+  opacity: 0.6;
+}
+#transport {
+  width: min(860px, 94%);
+  padding: 14px 20px 16px;
+  text-align: center;
+  border-radius: 13px;
+  background: #0e1d23ed;
+  border: 1px solid #fff2c329;
+  margin: 0 0 2.7vh;
+}
+#transport span {
+  display: block;
+  font-size: clamp(15px, 1.44vw, 19px);
+  font-weight: 650;
+  line-height: 1.4;
+  color: #fffbef;
+  max-width: 740px;
+  margin: auto;
+  min-height: 2.8em;
+  text-wrap: balance;
+}
+#transport .chapter {
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.scrub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#film #pause {
+  color: #142027;
+  background: #ffd486;
+  font-weight: 1000;
+}
+#film #speed {
+  width: 62px;
+}
+#film #restart {
+  font-size: 22px;
+}
+#timeline {
+  flex: 1;
+  min-width: 20px;
+  appearance: none;
+  cursor: pointer;
+  background: linear-gradient(90deg, #ffc565 var(--played), #405257 var(--played));
+  border-radius: 9px;
+  height: 6px;
+  touch-action: none;
+}
+#timeline::-webkit-slider-thumb {
+  appearance: none;
+  border-radius: 50%;
+  background: #ffdb91;
+  border: 2px solid #fff6db;
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 700px), (max-height: 540px) {
+  #transport {
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  #studyHead {
+    padding-top: 9px;
+  }
+  #film button {
+    min-width: 33px;
+    min-height: 33px;
+  }
+  #film #skip {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  #cameraTools {
+    display: flex;
+    right: 4vw;
+    top: 0;
+    position: relative;
+    translate: 0;
+    align-self: end;
+    margin: 0 0 6px;
+    gap: 4px;
+    font-size: 18px;
+  }
+  #studyHead small,
+  .chapter {
+    font-size: 10px;
+  }
+  .scrub {
+    gap: 5px;
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  #callout {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+}
+@media (max-height: 540px) {
+  #transport {
+    padding: 6px 10px;
+    width: 98%;
+  }
+  #studyHead h2 {
+    font-size: 20px;
+  }
+  #studyHead small {
+    display: none;
+  }
+  #cameraTools {
+    position: absolute;
+    display: grid;
+    top: 14%;
+    right: 8px;
+  }
+  #transport span {
+    font-size: 13px;
+    min-height: 0;
+  }
+  .scrub {
+    margin-top: 2px;
+  }
+  #film button {
+    min-height: 30px;
+  }
+}
+#modelPane .gesture {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+  color: #fff8ec;
+  background: #0c171dd6;
+  padding: 6px 12px;
+  border-radius: 14px;
+  pointer-events: none;
+}
+@media (max-height: 540px) {
+  #modelPane .gesture {
+    display: none;
+  }
+}

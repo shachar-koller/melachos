@@ -1,5 +1,7 @@
+import { crop, bread } from './grain'
+import { textile } from './fibers'
 import * as T from 'three'
-import { Model, noise } from './model'
+import { Model, noise, type Point } from './model'
 import { animal, clamp } from './actors'
 import { lessons } from './lessons'
 import { solid } from './world'
@@ -8,8 +10,6 @@ const dark = '#65402a',
   oak = '#e8ac70',
   cream = '#faf0d5',
   gold = '#e6ac37',
-  blue = '#2177a8',
-  red = '#b53625',
   ink = '#241b1c',
   grey = '#868079'
 const PI = Math.PI
@@ -22,593 +22,545 @@ function table(m: Model) {
   for (const z of [-0.49, 0.49]) m.beam(0, 0.767, z, 2, 0.14, 0.079, wood)
   for (let j = -2; j <= 2; j++) m.beam(0, 0.864, j * 0.264, 2.18, 0.105, 0.261, oak)
 }
-function crop(m: Model, i: number, p: number) {
-  const a = m.shape.bind(m),
-    rod = m.rod.bind(m),
-    o = m.oval.bind(m)
-  for (let j = -2; j <= 2; j++) {
-    const t = i === 1 ? clamp(p * 3 - j - 2) : 1
-    a('round', j * 0.434, 0.067, 0, 0.475, 0.174 + 0.101 * t, 1.694, t ? '#daaf8b' : '#a28e66', 'soil')
-  }
-  for (const z of [-0.887, 0.887]) m.beam(0, 0.074, z, 2.32, 0.185, 0.065, dark)
-  for (const x of [-1.122, 1.122]) m.beam(x, 0.074, 0, 0.063, 0.185, 1.85, dark)
-  for (let j = 0; j < 94; j++) {
-    const x = noise(j) * 2.08 - 1.04,
-      z = noise(j + 210) * 1.56 - 0.78
-    const t = clamp(p * 3 - 1 - x)
-    a(
-      'pebble',
-      x,
-      0.132 + (i === 1 ? 0.066 * t : 0.053),
-      z,
-      0.112,
-      0.066,
-      0.082,
-      '#704832',
-      'matte',
-      x,
-      z,
-    )
-    if (i === 1 && t > 0 && t < 1)
-      a('bud', x, 0.28 + Math.sin(t * PI) * 0.24, z, 0.128, 0.109, 0.142, '#795134')
-  }
-  if (i === 1 && p > 0 && p < 2) {
-    const x = p - 1,
-      z = (p % 1) * 1.5 - 0.75
-    rod(x, 0.24, z, x + 0.24, 1.32, z + 0.55, 0.055, wood, 'wood')
-    a('round', x, 0.252, z, 0.32, 0.175, 0.07, grey, 'steel')
-  }
-  for (let j = 0; j < 35; j++) {
-    const x = ((j % 5) - 2) * 0.43 + noise(j) * 0.066,
-      z = (Math.floor(j / 5) - 3) * 0.228
-    const h = 0.68 + noise(j) * 0.23,
-      win = clamp((p - j / 43) * 4.1),
-      t = clamp((p - 1 - j / 50) * 3.7)
-    if (i === 0) {
-      if (p === 0 && j % 6 !== 0) continue
-      if (p && win > 0 && t < 0.16) o(x, 0.228 + 1.42 * (1 - win) ** 2, z, 0.067, 0.04, 0.039, gold, x)
-      const growth = p === 0 ? 0.55 : t
-      if (!growth) continue
-      rod(x, 0.21, z, x, 0.21 + 0.195 * growth, z, 0.009, '#559123')
-      for (let k = 0; k < 5; k++) {
-        const dx = Math.sin(k * 2.4 + j),
-          dz = Math.cos(k * 2.4 + j)
-        const u = growth * (1 - k * 0.074)
-        o(
-          x + 0.083 * dx * u,
-          0.22 + (0.125 + 0.023 * k) * u,
-          z + 0.083 * dz * u,
-          0.063 * u,
-          0.282 * u,
-          0.017 * u,
-          k % 2 ? '#5a972b' : '#8dbd31',
-          -0.65,
-          k * 2.4 + j - PI / 2,
-        )
-      }
-    } else if (i === 2 || i === 3) {
-      const cut = i === 2 ? clamp(p * 1.52 - x - 1) : 1
-      const gather = i === 3 ? win : 0
-      const baseX = x * (1 - gather * 0.79),
-        baseZ = z * (1 - gather * 0.76)
-      const tipY = 0.22 + h * (1 - cut) + cut * (0.028 + 0.14 * gather),
-        tipX = baseX + (i === 3 ? 0.52 - gather * 0.27 : 0),
-        tipZ = baseZ + cut * 0.21
-      rod(baseX, 0.23, baseZ, tipX, tipY, tipZ, 0.012, '#d0a547')
-      if (i === 2 && cut === 1) continue
-      for (let k = 0; k < 9; k++) {
-        a(
-          'bud',
-          tipX + (k % 2 ? 1 : -1) * 0.014 + 0.014 * k * cut,
-          tipY + 0.021 * k * (1 - cut),
-          tipZ + 0.007 * k * cut,
-          0.031,
-          0.058,
-          0.031,
-          k % 2 ? '#e0a538' : '#ffcf68',
-          'matte',
-          k % 2 ? -0.43 : 0.43,
-        )
-      }
-      if (i === 3 && t > 0 && j < 2)
-        a('hoop', 0.072, 0.289, 0.061, 0.443 * t, 0.214 * t, 0.828, dark, 'wood', 0, PI / 2)
-    }
-  }
-}
-function bread(m: Model, i: number, p: number) {
-  const a = m.shape.bind(m),
-    o = m.oval.bind(m),
-    r = m.rod.bind(m),
-    f = clamp(p),
-    s = clamp(p - 1)
-  if (i === 10) {
-    o(0, 1.098, -0.15, 1.857, 1.477, 1.221, '#b75a36')
-    a('round', 0, 1.18, 0.31, 1.087, 0.55, 0.29, '#2b1611')
-    for (let j = 0; j < 13; j++) {
-      const theta = (j * PI) / 12
-      a(
-        'round',
-        0.586 * Math.cos(theta),
-        1.08 + 0.512 * Math.sin(theta),
-        0.435,
-        0.209,
-        0.193,
-        0.19,
-        j % 2 ? '#bd6743' : '#995035',
-        'matte',
-        theta,
-      )
-    }
-    m.beam(0, 1.012, 0.429, 1.18, 0.04, 0.791, oak)
-    o(0, 1.14, 0.762 - f * 0.362, 0.806, 0.18 + s * 0.158, 0.46, s > 0.5 ? '#cc6c1f' : cream)
-    for (let j = -2; j <= 2; j++)
-      o(
-        j * 0.131,
-        1.196 + s * 0.088,
-        0.782 - f * 0.361,
-        0.079,
-        0.052 + s * 0.13,
-        0.357,
-        s > 0.5 ? '#f2b24f' : '#ffefca',
-        0.19,
-        0.37,
-      )
-    return
-  }
-  if (i === 9) {
-    a('taper', 0, 1.053, 0, 1.144, 0.263, 1.144, oak, 'wood')
-    a('disk', 0, 1.183, 0, 0.807, 0.035, 0.807, f > 0.5 && s < 0.49 ? '#abc4ce' : cream)
-    if (p && p < 1)
-      for (let j = 0; j < 36; j++)
-        o(0.14 * noise(j), 1.184 + (j / 36) * 0.646, 0.09 * noise(j), 0.038, 0.095, 0.038, '#88bddd')
-    for (let j = 0; j < 31; j++)
-      o(
-        (noise(j) - 0.5) * 0.614 * (1 - s),
-        1.21 + noise(j + 120) * 0.055,
-        (noise(j + 70) - 0.5) * 0.551 * (1 - s),
-        0.145 + s * 0.527,
-        0.108 + s * 0.344,
-        0.137 + s * 0.417,
-        '#eed3a0',
-      )
-    return
-  }
-  if (i === 7) {
-    a('disk', 0, 1.033, 0, 1.212, 0.231, 1.212, '#827b6e')
-    a('disk', 0, 1.286, 0, 1.082, 0.256, 1.082, '#b1a895', 'matte', 0, p * 4)
-    a('disk', 0, 1.416, 0, 0.186, 0.017, 0.186, ink)
-    for (let j = 0; j < 24; j++) {
-      const theta = (PI * j) / 12 + p * 4
-      r(
-        0.146 * Math.sin(theta),
-        1.415,
-        0.146 * Math.cos(theta),
-        0.54 * Math.sin(theta + 0.198),
-        1.415,
-        0.54 * Math.cos(theta + 0.198),
-        0.013,
-        '#817964',
-      )
-    }
-    r(
-      0.423 * Math.sin(p * 4),
-      1.404,
-      0.423 * Math.cos(p * 4),
-      0.423 * Math.sin(p * 4),
-      1.822,
-      0.423 * Math.cos(p * 4),
-      0.073,
-      wood,
-      'wood',
-    )
-  }
-  if (i === 8) {
-    for (const r of [-1, 1]) {
-      m.beam(r * 0.75, 1.301, 0, 0.07, 0.76, 0.13, wood)
-      m.beam(r * 0.633, 1.547, 0, 0.311, 0.066, 0.146, wood)
-    }
-    const y = 1.018 + f * 0.574,
-      x = Math.sin(s * PI * 6) * 0.155
-    for (const dy of [0, 0.106]) a('hoop', x, y + dy, 0, 1.122, 1.122, 1.62, wood, 'wood', 0, 0, PI / 2)
-    for (let j = -12; j <= 12; j++) {
-      const t = j * 0.042,
-        d = Math.sqrt(0.29 - t * t)
-      r(x - d, y, t, x + d, y, t, 0.008, grey)
-      r(x + t, y, -d, x + t, y, d, 0.008, grey)
-    }
-  }
-  for (let j = 0; j < 125; j++) {
-    const x = (noise(j) - 0.5) * 1.59,
-      z = (noise(300 + j) - 0.5) * 0.87,
-      h = noise(j + 773),
-      t = clamp(2 * p - j / 42)
-    if (i === 4 && t < 1) {
-      r(x * 0.81, 0.959, z, x * 0.84 + 0.18, 1.024, z + 0.2, 0.019, '#d9a452')
-      a('bud', x * 0.84 + 0.18, 1.024, z + 0.2, 0.103, 0.062, 0.063, gold)
-    } else if (i === 5 && j % 3 === 0) {
-      if (s < 1)
-        a(
-          'bud',
-          x + s * 1.34,
-          1 + f * 0.54 - s * 0.43 + Math.sin(PI * s) * h,
-          z,
-          0.114,
-          0.011,
-          0.041,
-          '#b27f42',
-          'matte',
-          2 * p + h,
-          j,
-        )
-    } else if (i === 6 && j % 8 === 0) {
-      if (t < 1) a('bud', x, 0.975 + t * 0.414, z, 0.107, 0.082, 0.122, '#595452')
-    } else if (i === 7) {
-      if (t < 1) o(x * 0.085, 1.428 + h * 0.044, z * 0.135, 0.048, 0.028, 0.024, gold)
-      else a('bud', 0.661 + 0.231 * h, 0.939 + (1 - h) * 0.087, z * 0.848, 0.154, 0.078, 0.079, cream)
-    } else if (i === 8) {
-      const q = clamp(s * 2 - h),
-        bran = j % 7 === 0
-      a(
-        'bud',
-        x * 0.49 + Math.sin(s * PI * 6) * 0.155,
-        0.965 + h * 0.025 + 0.648 * (bran ? 1 : 1 - q) * f,
-        z * 0.65,
-        bran ? 0.052 : 0.084,
-        0.032,
-        0.073,
-        bran ? '#81542d' : cream,
-      )
-    } else {
-      const rise = i === 5 ? f * (1 - s) * h : 0.0
-      a('bud', x, 0.948 + 0.042 * h + rise, z, 0.065, 0.032, 0.038, gold, 'matte', 0, j)
-    }
-  }
-}
-function textile(m: Model, i: number, p: number) {
-  const a = m.shape.bind(m),
-    o = m.oval.bind(m),
-    r = m.rod.bind(m),
-    s = clamp(p - 1),
-    f = clamp(p)
-  if (i === 12 || i === 14) {
-    a('barrel', 0, 1.101, 0, 1.094, 0.362, 1.094, oak, 'wood')
-    a('disk', 0, 1.291, 0, 0.953, 0.014, 0.953, i === 14 ? '#1f5381' : '#86b3b4')
-    for (const y of [1.008, 1.208]) a('hoop', 0, y, 0, 1.107, 1.107, 1.32, dark, 'steel', 0, 0, PI / 2)
-  }
-  if (i < 16) {
-    if (i === 15) {
-      r(0.45, 0.936, 0, 0.45, 1.775, 0, 0.047, dark, 'wood')
-      a('disk', 0.45, 1.131, 0, 0.324, 0.054, 0.324, wood, 'wood')
-      for (let j = 0; j < 52 * s; j++)
-        a('hoop', 0.45, 1.17 + j * 0.007, 0, 0.19, 0.19, 0.551, red, 'matte', 0, 0, PI / 2)
-      if (f) r(-0.242, 1.048, 0, -0.242 + f * 0.689, 1.048 + f * 0.464, 0, 0.025, red)
-    }
-    if (i === 13) {
-      const x = -0.61 + 0.623 * p
-      m.beam(x, 1.31, 0, 0.047, 0.078, 0.75, wood)
-      for (let j = -7; j <= 7; j++) r(x, 1.309, j * 0.05, x - 0.054, 1.036, j * 0.05, 0.009, ink)
-    }
-    for (let j = 0; j < 76; j++) {
-      const u = noise(j),
-        v = noise(j + 111),
-        w = noise(j + 248)
-      if (i === 13) {
-        const t = clamp(p - u)
-        o(
-          (u - 0.5) * 0.96,
-          1.034 + 0.168 * w * (1 - t),
-          (v - 0.5) * 0.65,
-          0.17 + 0.508 * t,
-          0.182 - 0.156 * t,
-          0.103 - 0.07 * t,
-          cream,
-          0.756 * (1 - t),
-        )
-      } else if (i === 15) {
-        const q = 1 - s * 0.93
-        o(
-          -0.484 + (u - 0.5) * 0.544 * q,
-          0.96 + v * 0.204 * q,
-          (w - 0.5) * 0.496 * q,
-          0.152 * q,
-          0.162 * q,
-          0.16 * q,
-          '#ba3731',
-        )
-      } else {
-        const y = 1.5 - 0.351 * f + 0.358 * s
-        o(
-          (u - 0.5) * 0.548,
-          y + v * 0.218,
-          (w - 0.5) * 0.541,
-          0.199,
-          0.186,
-          0.188,
-          i === 12 ? (s > u ? cream : '#b5a287') : f > 0.92 ? '#2c68a5' : cream,
-        )
-      }
-    }
-  } else if (i <= 19) {
-    for (const k of [-1, 1]) {
-      m.beam(k * 0.801, 1.654, 0, 0.103, 1.636, 0.112, wood)
-      m.beam(k * 0.801, 0.973, 0, 0.138, 0.108, 1.108, dark)
-      r(-0.895, 1.693 + k * 0.632, 0, 0.895, 1.693 + k * 0.632, 0, 0.081, oak, 'wood')
-    }
-    for (let j = -10; j <= 10; j++) {
-      const h = i === 16 ? clamp(p * 10.5 - j - 10) : 1
-      if (h) r(j * 0.066, 1.072, 0, j * 0.066, 1.072 + h * 1.247, 0, 0.016, cream)
-    }
-    if (i === 17) {
-      for (let j = 0; j < 2; j++) {
-        const t = clamp(p - j),
-          x = (j * 2 - 1) * 0.132
-        if (!t) continue
-        a('hoop', x, 1.692, 0.015, 0.112, 0.217 * t, 0.68, red)
-        r(x, 1.792, 0.019, x, 1.792 + 0.446 * t, 0, 0.018, red)
-      }
-    } else if (i >= 18) {
-      const rows = i === 18 ? p : 2 - p
-      for (let j = 0; j < 2; j++) {
-        const length = clamp(rows - j)
-        for (let k = 0; k < 21 * length; k++) {
-          const x = k * 0.066 - 0.69,
-            z = (k + j) % 2 ? 0.032 : -0.032
-          r(x, 1.572 + j * 0.049, z, x + 0.066, 1.572 + j * 0.049, -z, 0.033, j ? blue : red)
-        }
-        if (length > 0 && length < 1)
-          o(-0.698 + length * 1.396, 1.572 + j * 0.049, 0.052, 0.247, 0.052, 0.065, wood)
-      }
-      for (let j = 0; j < 9; j++)
-        m.beam(0, 1.131 + j * 0.046, 0.023, 1.42, 0.044, 0.044, j % 3 ? blue : gold)
-    }
-  } else if (i <= 21) {
-    const n = i === 20 ? p : 2 - p
-    for (const side of [-1, 1]) {
-      const c = side > 0 ? red : blue
-      let prev: number[] = []
-      for (let j = 0; j <= 80; j++) {
-        const t = j / 80,
-          u = t * PI * 2,
-          x = (t - 0.5) * 1.77 - 0.267 * Math.sin(u * 2) * clamp(n - 1),
-          y = 0.996 + Math.sin(u * 3) * 0.047 * side * clamp(n - 1),
-          z = side * (0.149 * Math.cos(u * clamp(n) * 1.5) + 0.092 * Math.sin(u * 3) * clamp(n - 1))
-        if (j) r(prev[0], prev[1], prev[2], x, y, z, 0.044, c)
-        prev = [x, y, z]
-      }
-    }
-  } else {
-    const n = i === 22 ? p : 2 - p
-    for (const k of [-1, 1]) {
-      a(
-        'round',
-        k * (0.363 + 0.069 * (2 - n)),
-        0.959,
-        0,
-        0.714,
-        0.081,
-        1.171,
-        k === 1 ? '#276986' : '#b63832',
-        'linen',
-      )
-      for (let j = -8; j < 9; j++)
-        r(k * 0.136, 1.002, j * 0.066, k * 0.685, 1.002, j * 0.066, 0.004, cream)
-    }
-    for (let j = 0; j < 2; j++) {
-      const t = clamp(n - j),
-        z = -0.21 + j * 0.42
-      if (t) r(-0.194, 1.026, z, -0.194 + 0.388 * t, 1.026, z, 0.022, gold)
-      if (t > 0 && t < 1)
-        r(-0.194 + 0.388 * t, 1.028, z, -0.074 + 0.388 * t, 1.27, z, 0.017, grey, 'steel')
-    }
-    if (n === 2) o(0.194, 1.025, 0.21, 0.081, 0.055, 0.063, gold)
-  }
-}
 function hides(m: Model, i: number, p: number) {
-  const a = m.shape.bind(m),
-    r = m.rod.bind(m),
-    o = m.oval.bind(m),
-    s = clamp(p - 1),
-    f = clamp(p)
+  const f = clamp(p),
+    s = clamp(p - 1)
   if (i === 24) {
     animal(m, true)
-    for (const k of [-1, 1])
-      for (const z of [-0.82, 0.82]) r(k * 1.21, 0, z, k * 1.21, 1.55, z, 0.098, wood, 'wood')
+    const angle = 1.39 * (1 - clamp(p / 1.78)),
+      gate = (u: number, h: number): Point => [
+        -1.195 + Math.cos(angle) * u,
+        h,
+        0.82 + Math.sin(angle) * u,
+      ]
+    for (const k of [-1, 1]) {
+      for (const z of [-0.82, 0.82]) {
+        m.beam(k * 1.21, 0.778, z, 0.113, 1.556, 0.113, wood)
+        m.shape('peak', k * 1.21, 1.601, z, 0.154, 0.108, 0.154, oak, 'wood')
+      }
+      m.rod(
+        ...gate(1.185 + k * 1.095, 0.104),
+        ...gate(1.185 + k * 1.095, 1.475),
+        0.079,
+        dark,
+        'wood',
+        'board',
+      )
+      m.shape('pole', -1.19, 0.815 + 0.478 * k, 0.827, 0.165, 0.161, 0.165, grey, 'steel')
+    }
+    m.rod(...gate(0.119, 0.17), ...gate(2.268, 1.361), 0.083, wood, 'wood', 'board')
     for (let j = 0; j < 5; j++) {
       const h = 0.22 + j * 0.297
       for (const k of [-1, 1]) m.beam(k * 1.21, h, 0, 0.068, 0.078, 1.67, oak)
       m.beam(0, h, -0.82, 2.44, 0.078, 0.068, wood)
-      const angle = (2 - p) * 0.726
-      m.beam(
-        -1.18 + Math.cos(angle) * 1.19,
-        h,
-        0.82 + Math.sin(angle) * 1.19,
-        2.38,
-        0.071,
-        0.065,
-        oak,
-        0,
-        -angle,
-      )
+      m.beam(...gate(1.19, h), 2.38, 0.071, 0.065, oak, 0, -angle)
+      for (const u of [0.097, 2.277]) m.oval(...gate(u, h + 0.032), 0.046, 0.044, 0.045, grey)
     }
+    const lock = clamp((p - 1.78) / 0.22)
+    m.rod(
+      ...gate(2.138, 1.233),
+      ...gate(2.14 + lock * 0.322, 1.556 - lock * 0.323),
+      0.051,
+      '#34343a',
+      'steel',
+    )
+    if (p < 1.78) m.mark('Open gap', 1.11, 0.81, 1.04)
+    else m.mark('Gate latch', ...gate(2.26, 1.244))
     return
   }
   if (i === 25 || i === 26) {
     animal(m, true, i === 25 ? p : 2, 0, i === 26 ? p : 0)
+    if (i === 25) {
+      const h = 1.578 - f * 0.87 - s * 0.288
+      if (p < 1.64) {
+        const b = Math.sin(p * 23) * 0.012
+        m.oval(0, 0.95 - 0.58 * f, 0.019, 0.961, 0.531 + b, 0.546 + b, '#a26437')
+      }
+      m.mark(p < 1.65 ? 'Living deer' : 'Netilas neshama', 0.629 + 0.168 * f, h, 0.151)
+    } else if (!p) m.mark('Attached hide', -0.15, 0.52, 0.21)
     return
   }
-  const right = i === 30 ? 0.815 - s * 0.532 : 0.815
-  for (let j = 0; j < 27; j++) {
-    const z = (j - 13) * 0.041,
-      h = 1.009 + 0.018 * Math.sin(8 * z) * (1 - s)
-    const width = 1.661 + (i === 30 ? 0 : Math.sin(j * 0.46) * 0.167 + noise(j) * 0.081) - (0.815 - right)
-    a(
-      'board',
-      (-0.815 + right) / 2,
-      h,
-      z,
-      width,
-      0.048,
-      0.049,
-      i === 27 && s < 0.52 ? '#c58f68' : '#a55a31',
-      'linen',
-    )
-    if (i === 30 && s > 0)
-      a('board', 0.556 + s * 0.143, 0.991, z, 0.512 * s, 0.046, 0.045, '#a55a31', 'linen')
-    if (i === 28)
-      for (let k = -9; k <= 9; k++) {
-        if (p * 10 < k + 10)
-          r(k * 0.079, h, z, k * 0.079 + 0.068, h + 0.075 + noise(k + j) * 0.056, z, 0.011, dark)
-      }
+  const leather =
+    i === 27 ? '#' + new T.Color('#dda779').lerp(new T.Color('#874025'), s).getHexString() : '#a45a35'
+  const off = i === 30 ? 0.165 * clamp((s - 0.826) / 0.174) : 0
+  if (i === 30) {
+    m.shape('board', -0.28, 0.954, 0, 1.077, 0.071, 1.076, leather, 'linen')
+    m.shape('board', 0.538 + off, 0.954 + off * 0.157, 0, 0.557, 0.071, 1.076, leather, 'linen')
+  } else {
+    for (let j = 0; j < 56; j++) {
+      const z = (j - 27.5) * 0.019,
+        w = 1.63 + 0.124 * Math.cos(j * 0.21) - 0.085 * Math.cos(j * 0.432) + 0.051 * noise(j)
+      m.shape('board', 0.042 * Math.sin(j * 0.242), 0.954, z, w, 0.072, 0.0192, leather, 'linen')
+    }
   }
-  if (i === 27)
-    for (let j = 0; j < 172 * f * (1 - s); j++)
-      a(
-        'pebble',
-        (noise(j) - 0.5) * 1.47,
-        1.062 + (1 - f) * noise(j + 50) * 0.617,
-        (noise(j + 3) - 0.5) * 0.941,
-        0.046,
-        0.041,
-        0.038,
-        cream,
+  if (i === 27) {
+    for (let j = 0; j < 246; j++) {
+      const fall = clamp(f * 4 - noise(j + 300) * 3),
+        absorb = 1 - clamp(s * 1.57 - noise(j + 600) * 0.57)
+      if (!fall || !absorb) continue
+      const x = (noise(j) - 0.5) * 1.397,
+        z = (noise(j + 7) - 0.5) * 0.965,
+        d = 0.043 * absorb
+      m.shape('pebble', x, 1.011 + 0.514 * (1 - fall * fall), z, d, d, d, cream, 'matte', j)
+    }
+    m.mark(p === 0 ? 'Raw hide' : s > 0.63 ? 'Preserved hide' : 'Salt crystals', -0.17, 1.022, 0)
+  } else if (i === 28) {
+    const x = -0.85 + p * 0.856
+    for (let j = 0; j < (m.detail ? 862 : 360); j++) {
+      const u = (noise(j) - 0.5) * 1.484,
+        z = (noise(j + 432) - 0.5) * 0.99,
+        d = clamp((x - u) * 5)
+      const X = u * (1 - d) + (x + 0.094 * noise(j + 10)) * d,
+        y = 1 + 0.041 * noise(j) * d
+      m.rod(
+        X,
+        y,
+        z,
+        X + 0.057,
+        y + 0.091 * noise(j + 3) * (1 - 0.91 * d),
+        z + 0.033,
+        0.009,
+        j % 2 ? dark : '#301d14',
+        'matte',
+        'twig',
       )
-  if (i === 28 && p !== 2) m.beam(-0.826 + p * 0.795, 1.127, 0, 0.081, 0.157, 1.088, oak)
-  if (i === 29 || i === 30) {
-    const t = i === 29 ? s : f
-    if (i === 29) m.beam(0.703 - 0.533 * f, 1.085, 0, 0.131, 0.036, 1.231, oak)
-    if (t) r(0.259, 1.069, -0.541, 0.259, 1.069, -0.541 + t * 1.07, 0.016, ink)
+    }
+    m.shape('round', x, 1.094, 0, 0.036, 0.214, 1.034, '#a1acaf', 'steel', 0.295)
+    m.rod(x - 0.034, 1.197, -0.62, x - 0.034, 1.197, 0.62, 0.079, oak, 'wood')
+    for (const k of [-1, 1])
+      m.rod(x - 0.033, 1.187, k * 0.401, x - 0.282, 1.316, k * 0.412, 0.061, dark, 'wood')
+    m.mark(
+      p === 2 ? 'Smooth surface' : p ? 'Scraping edge' : 'Hair on hide',
+      p === 2 ? -0.2 : p ? x : 0,
+      1.046,
+      0.185,
+    )
+  } else {
+    const marking = i === 29 ? s : f,
+      cut = i === 30 ? clamp(s / 0.826) : 0
+    const x = i === 29 ? 0.737 - 0.563 * f : 0.174
+    if (i === 29 || p <= 1) {
+      m.beam(x, 1.018, 0, 0.155, 0.052, 1.197, '#f7c16b')
+      for (let j = -20; j <= 20; j++) {
+        const l = j % 5 ? 0.043 : 0.093
+        m.rod(x + 0.07 - l, 1.045, j * 0.028, x + 0.07, 1.045, j * 0.028, 0.006, ink)
+      }
+    }
+    if (marking && !off) m.rod(0.258, 0.998, -0.536, 0.258, 0.998, -0.536 + marking * 1.072, 0.009, ink)
+    if (cut && !off) m.rod(0.258, 0.997, -0.536, 0.258, 0.997, -0.536 + cut * 1.072, 0.024, '#361a13')
+    const z = -0.536 + 1.072 * (s && i === 30 ? cut : marking)
+    if (s && i === 30) {
+      if (cut < 1) {
+        m.shape('disk', 0.26, 1.101, z, 0.217, 0.025, 0.217, '#aab3ba', 'steel', PI / 2)
+        m.rod(0.27, 1.101, z, 0.546, 1.392, z + 0.133, 0.066, dark, 'wood')
+        m.oval(0.277, 1.101, z, 0.031, 0.05, 0.05, gold)
+      }
+    } else if (marking && marking < 1) {
+      m.rod(0.393, 1.368, z + 0.166, 0.259, 1.001, z, 0.027, ink, 'matte', 'twig')
+      m.rod(0.393, 1.368, z + 0.166, 0.291, 1.089, z + 0.041, 0.049, oak, 'wood')
+    }
+    if (off) m.mark('Measured strip', 0.556 + off, 1.013, 0)
+    else
+      m.mark(
+        cut ? 'Cut follows line' : marking ? 'Guideline' : 'Straightedge',
+        marking ? 0.258 : x,
+        1.04,
+        marking ? z : 0,
+      )
   }
 }
 
-function finishing(m: Model, i: number, p: number, t: number) {
-  const a = m.shape.bind(m),
-    o = m.oval.bind(m),
-    r = m.rod.bind(m),
-    s = clamp(p - 1),
-    f = clamp(p)
-  if (i <= 32) {
-    a('round', 0, 1.465, 0, 1.732, 1.092, 0.134, cream, 'linen')
-    const n = i === 31 ? p : 2 - p
-    // Aleph and beis, in right-to-left reading order.
-    const paths = [
-      [
-        [0.59, 1.195],
-        [0.147, 1.807],
-      ],
-      [
-        [0.596, 1.799],
-        [0.381, 1.519],
-      ],
-      [
-        [0.178, 1.204],
-        [0.31, 1.563],
-      ],
-      [
-        [-0.584, 1.769],
-        [-0.17, 1.769],
-      ],
-      [
-        [-0.17, 1.769],
-        [-0.17, 1.242],
-      ],
-      [
-        [-0.612, 1.242],
-        [-0.1, 1.242],
-      ],
-    ]
-    paths.forEach(([[x, y], [X, Y]], j) => {
-      const u = clamp(n * 3 - j)
-      if (u) r(x, y, 0.079, x + (X - x) * u, y + (Y - y) * u, 0.079, 0.048, ink)
-      if (u > 0 && u < 1)
-        r(
-          x + (X - x) * u,
-          y + (Y - y) * u,
-          0.079,
-          x + (X - x) * u + 0.187,
-          y + (Y - y) * u + 0.229,
-          0.359,
-          0.039,
-          wood,
-          'wood',
+function letters(m: Model, i: number, p: number) {
+  const writing = i === 31,
+    n = writing ? p : 2 - p
+  m.shape('round', 0, 1.465, 0, 1.732, 1.092, 0.134, cream, 'linen')
+  for (const k of [-1, 1]) {
+    m.rod(k * 0.824, 0.977, 0, k * 0.824, 1.985, 0, 0.154, cream, 'linen')
+    m.rod(k * 0.824, 0.916, 0, k * 0.824, 2.079, 0, 0.087, wood, 'wood')
+    for (const j of [-1, 1])
+      m.shape('disk', k * 0.824, 1.478 + j * 0.522, 0, 0.193, 0.042, 0.193, dark, 'wood')
+    m.rod(-0.695, 1.484 + k * 0.333, 0.069, 0.698, 1.484 + k * 0.333, 0.069, 0.004, '#b69971')
+  }
+  // The active tip traverses each stroke. Lift between disconnected strokes.
+  const paths = [
+    [
+      [0.59, 1.195],
+      [0.147, 1.807],
+    ],
+    [
+      [0.596, 1.799],
+      [0.381, 1.519],
+    ],
+    [
+      [0.178, 1.204],
+      [0.31, 1.563],
+    ],
+    [
+      [-0.584, 1.769],
+      [-0.17, 1.769],
+    ],
+    [
+      [-0.17, 1.769],
+      [-0.17, 1.242],
+    ],
+    [
+      [-0.612, 1.242],
+      [-0.1, 1.242],
+    ],
+  ]
+  const active = Math.min(5, Math.floor(n * 3))
+  paths.forEach(([[x, y], [X, Y]], j) => {
+    const t = clamp(n * 3 - j),
+      u = clamp(t / 0.813)
+    let A = x + (X - x) * u,
+      B = y + (Y - y) * u
+    if (u) {
+      m.rod(x, y, 0.079, A, B, 0.079, 0.046, ink)
+      m.oval(A, B, 0.079, 0.047, 0.047, 0.039, ink)
+      m.oval(x, y, 0.079, 0.047, 0.047, 0.039, ink)
+    }
+    if (j !== active || p === 2) return
+    const lift = clamp((t - 0.813) / 0.187),
+      Z = 0.098 + 0.142 * Math.sin(PI * lift)
+    if (j < 5) {
+      A += (paths[j + 1][0][0] - A) * lift
+      B += (paths[j + 1][0][1] - B) * lift
+    }
+    if (writing) {
+      m.rod(A, B, Z, A + 0.23, B + 0.306, Z + 0.13, 0.017, ink, 'matte', 'twig')
+      m.rod(A + 0.034, B + 0.045, Z + 0.02, A + 0.363, B + 0.49, Z + 0.194, 0.024, oak, 'wood')
+      for (let b = 0; b < 22; b++) {
+        const d = b * 0.009
+        for (const k of [-1, 1])
+          m.rod(
+            A + 0.161 + d,
+            B + 0.214 + d * 1.34,
+            Z + 0.09 + d * 0.54,
+            A + 0.202 + d + k * 0.064 * Math.sin(b * 0.144),
+            B + 0.275 + d * 1.34 - k * 0.041 * Math.sin(b * 0.144),
+            Z + 0.11 + d * 0.54,
+            0.015,
+            b % 3 ? '#345668' : '#508896',
+          )
+      }
+    } else {
+      m.shape('round', A, B, Z + 0.03, 0.14, 0.121, 0.092, '#656261', 'cloth', -0.22)
+      m.shape('round', A, B, Z + 0.096, 0.166, 0.129, 0.072, oak, 'wood', -0.22)
+    }
+    m.mark(writing ? (n < 1 ? 'Aleph' : 'Beis') : 'Erasing', A, B, Z)
+  })
+  if (p === 2) m.mark(writing ? 'Two letters' : 'Space for two letters', 0, 1.502, 0.077)
+}
+function masonry(m: Model, i: number, p: number) {
+  const n = i === 33 ? p : 2 - p
+  m.shape('round', 0, 0.069, 0, 2.319, 0.136, 0.772, '#a59070', 'stone')
+  for (let j = 0; j < 12; j++) {
+    const level = Math.floor(j / 4),
+      k = j % 4
+    const f = clamp((n <= 1 ? n * 4 : 4 + (n - 1) * 8) - j)
+    const slide = f * f * (3 - 2 * f)
+    const start = (j % 2 ? 1 : -1) * 1.392
+    const x = start + ((k - 1.5) * 0.508 + 0.133 * ((level % 2) - 0.5) - start) * slide
+    const y =
+      0.177 +
+      0.339 * (5 - Math.floor(j / 2)) * (1 - slide) +
+      (0.122 + 0.337 * level) * slide +
+      0.511 * Math.sin(PI * f)
+    const z = -0.48 * (1 - slide)
+    m.shape(
+      'round',
+      x,
+      y,
+      z,
+      0.506,
+      0.336,
+      0.563,
+      j % 3 ? '#d4b491' : '#e2c9a8',
+      'linen',
+      0,
+      (1 - slide) * PI * 0.5,
+    )
+    if (m.detail)
+      for (let b = 0; b < 16; b++)
+        m.shape(
+          'pebble',
+          x + (noise(j * 20 + b) - 0.5) * 0.434,
+          y + (noise(j * 14 + b) - 0.5) * 0.244,
+          z + 0.278,
+          0.026,
+          0.012,
+          0.008,
+          '#a07e64',
         )
-    })
-  } else if (i <= 34) {
-    const n = i === 33 ? p : 2 - p
-    a('round', 0, 0.074, 0, 2.275, 0.149, 0.794, '#af9a83', 'stone')
-    for (let j = 0; j < 20; j++) {
-      const q = clamp(n * 11 - j)
-      if (!q) continue
-      const k = Math.floor(j / 5)
-      a(
-        'round',
-        ((j % 5) - 2) * 0.421 + (k % 2) * 0.129,
-        0.309 + k * 0.321 + 0.59 * (1 - q),
-        0,
-        0.42,
-        0.317,
-        0.557,
-        j % 2 ? '#e7ddcb' : '#c5af8e',
-        'plaster',
+    if (f > 0 && f < 1) m.mark(i === 33 ? 'Setting a stone' : 'Lifting a stone', x, y, z + 0.23)
+  }
+  if (!m.note)
+    m.mark(
+      n === 2 ? 'Fitted courses' : n === 1 ? 'First course' : 'Foundation',
+      -0.236,
+      n === 2 ? 0.991 : n === 1 ? 0.304 : 0.111,
+      0.291,
+    )
+}
+function hearth(m: Model, i: number, p: number, t: number) {
+  const damping = i === 35,
+    n = damping ? 2 - p : p
+  const fire = clamp((n - 0.28) / 1.72)
+  m.shape('disk', 0, 0.043, 0, 1.374, 0.084, 1.374, '#49393a', 'linen')
+  for (let j = 0; j < 14; j++) {
+    const a = (j * PI) / 7
+    m.shape(
+      'bud',
+      0.684 * Math.sin(a),
+      0.127,
+      0.684 * Math.cos(a),
+      0.31,
+      0.235 + 0.084 * noise(j),
+      0.318,
+      j % 3 ? grey : '#716862',
+      'linen',
+      j,
+    )
+  }
+  for (let j = 0; j < 76; j++) {
+    const r = 0.531 * Math.sqrt(noise(j))
+    m.shape(
+      'pebble',
+      r * Math.sin(j),
+      0.13,
+      r * Math.cos(j),
+      0.128,
+      0.116,
+      0.128,
+      n > noise(j + 51) * 0.771 && j % 3 ? (j % 2 ? '#ff7c19' : '#ec3a0e') : '#302523',
+      n > noise(j + 51) * 0.771 && j % 3 ? 'light' : 'matte',
+      j,
+    )
+  }
+  for (let j = 0; j < 5; j++) {
+    const x = Math.sin(j) * 0.491,
+      z = Math.cos(j) * 0.491
+    const move = j === 4 && !damping ? 1 - clamp((p - 1) * 2) : 0
+    const u = 0.994 * move,
+      y = 0.202 + 0.035 * j - 0.267 * move + 0.646 * Math.sin(PI * move)
+    m.rod(x + u, y, z, -x + u, y + 0.09, -z, 0.146, damping ? '#3c2f27' : '#b36f43', 'bark')
+    for (const k of [-1, 1])
+      m.rod(
+        k * x + u,
+        y + (1 - k) * 0.045,
+        k * z,
+        k * x * 1.02 + u,
+        y + (1 - k) * 0.045,
+        k * z * 1.02,
+        0.124,
+        damping ? '#372f2e' : oak,
       )
-    }
-  } else if (i <= 36) {
-    const n = i === 35 ? 2 - p : p
-    for (let j = 0; j < 14; j++) {
-      const angle = (j * PI) / 7
-      a(
-        'bud',
-        0.672 * Math.sin(angle),
-        0.156,
-        0.672 * Math.cos(angle),
-        0.316,
-        0.326,
-        0.316,
-        grey,
-        'matte',
-        j,
-      )
-    }
-    for (let j = 0; j < 6; j++) {
-      const x = Math.sin(j) * 0.529,
-        z = Math.cos(j) * 0.529
-      r(x, 0.117, z, -x, 0.225, -z, 0.146, n < 0.5 && i === 35 ? ink : dark, 'bark')
-    }
-    if (n > 0)
-      for (let j = 0; j < 24; j++) {
-        const h = (0.361 + 0.123 * Math.sin(t * 9 + j * 7)) * n
-        a(
-          'peak',
-          0.333 * Math.sin(j * 4),
-          0.227 + h / 2,
-          0.313 * Math.cos(j * 4),
-          0.171,
-          h,
-          0.18,
-          j % 3 ? '#ff6515' : '#ffcd36',
+  }
+  if (!damping && p < 0.89) {
+    const near = clamp(p * 3) * (1 - clamp((p - 0.52) * 3))
+    const u = -0.65 + 0.51 * near,
+      h = 0.73 - 0.434 * near
+    m.rod(u, h, 0.14, u - 0.42, h + 0.17, 0.24, 0.036, oak, 'wood')
+    m.shape('flame', u, h + 0.081, 0.14, 0.079, 0.178, 0.079, '#ffac22', 'light')
+  }
+  if (fire > 0)
+    for (let j = 0; j < 19; j++) {
+      const r = 0.327 * Math.sqrt(j / 19),
+        x = r * Math.cos(j * 2.4),
+        z = r * Math.sin(j * 2.4)
+      const h = (1 - r * 1.4 + Math.sin(t * 7 + j) * 0.112) * fire
+      for (let k = 0; k < 2; k++) {
+        const H = h * (k ? 0.66 : 1),
+          d = (0.122 + 0.091 * fire) * (k ? 0.879 : 1)
+        m.shape(
+          'flame',
+          x,
+          0.293 + H * 0.5,
+          z + k * 0.057,
+          d,
+          H,
+          d,
+          k ? '#ffdc53' : j % 3 ? '#ff7120' : '#e84110',
           'light',
-          0.14 * Math.cos(t * 7 + j),
+          0.136 * Math.sin(t * 5 + j),
+          t + j,
         )
       }
-  } else if (i === 37) {
-    a('round', 0, 1.16, 0, 1.355, 0.489, 0.741, '#c2b6a6', 'plaster')
-    if (s < 1) a('bud', 0.493 + s * 0.403, 1.392 + s * 0.273, 0.119, 0.247, 0.228, 0.256, '#c7b39d')
-    if (f && s < 1) {
-      const y = 2.21 - s * 0.656
-      r(-0.287, y + 0.18, 0.159, 0.497, y, 0.119, 0.075, wood, 'wood')
-      a('round', 0.497, y, 0.119, 0.192, 0.329, 0.243, '#676467', 'steel')
+      const u = (t * 0.82 + noise(j)) % 1
+      m.oval(x + 0.14 * Math.sin(u * 6 + j), 0.347 + u * fire, z, 0.013, 0.037, 0.012, '#ffbd4d')
     }
-  } else {
-    m.beam(-0.527, 1.035, 0, 0.883, 0.206, 1.062, oak)
-    for (const z of [-0.471, 0.471]) m.beam(-0.864, 1.391, z, 0.071, 0.871, 0.074, wood)
-    a('board', -0.516, 1.825, 0, 1.05, 0.104, 1.146, red, 'roof')
-    a('board', -0.879, 1.39, 0, 0.07, 0.887, 0.962, cream, 'plaster')
-    a('board', -0.514, 1.39, -0.462, 0.745, 0.887, 0.066, cream, 'plaster')
-    a('board', 0.516, 0.971, 0, 0.899, 0.112, 1.215, '#bcb3ac', 'stone')
-    const x = (s - 0.5) * 1.11,
-      y = 1.287 + f * 0.311 - s * 0.409
-    a('round', x, y, 0, 0.303, 0.295, 0.307, '#aa6c39', 'linen')
-    a('round', x, y, 0, 0.045, 0.299, 0.311, cream)
+  if (damping && p > 0 && p < 1.85) {
+    const rise = 0.35 * (1 - clamp(p * 4)) + clamp((p - 1.59) * 4) * 0.7
+    m.shape('jug', -0.886, 1.141 + rise, 0, 0.325, 0.354, 0.325, '#a75734', 'glaze', -1.644)
   }
+  if (damping && p > 0) {
+    for (let j = 0; j < 64; j++) {
+      const f = (p * 4 + noise(j)) % 1
+      if (p > 0.18 && p < 1.617)
+        m.shape(
+          'seed',
+          -0.547 + (0.643 + 0.36 * Math.sin(j)) * f,
+          1.134 - 0.89 * f * f,
+          Math.cos(j) * 0.316 * f,
+          0.022,
+          0.08,
+          0.022,
+          '#83c3df',
+          'glaze',
+          0.471,
+        )
+      if (j % 6 === 0 && p > 1.24) {
+        const u = (t * 0.47 + noise(j)) % 1,
+          d = 0.126 * u
+        m.shape(
+          'ball',
+          Math.sin(j) * 0.206 + u * 0.141,
+          0.426 + 0.642 * u,
+          Math.cos(j) * 0.117,
+          d,
+          d * 1.37,
+          d,
+          '#97968b',
+        )
+      }
+    }
+  }
+  if (!damping && p > 1 && p < 1.5)
+    m.mark(
+      'Fresh fuel',
+      0.994 * (3 - 2 * p),
+      0.387 - 0.267 * (3 - 2 * p) + 0.646 * Math.sin(PI * (3 - 2 * p)),
+      0,
+    )
+  else
+    m.mark(
+      n === 0 ? (damping ? 'Charcoal' : 'Kindling') : fire > 0.05 ? 'Flame' : 'Embers',
+      0,
+      0.353 + 0.514 * fire,
+      0.144,
+    )
+}
+function stone(m: Model, p: number) {
+  m.shape('round', 0, 1.16, 0, 1.355, 0.489, 0.741, '#c2b6a6', 'linen')
+  for (let j = -12; j <= 12; j++)
+    m.rod(j * 0.049, 1.39, 0.341, j * 0.049 + 0.026, 1.4, 0.24, 0.007, '#9e927f')
+  const s = clamp(p - 1),
+    hit = clamp(s / 0.476),
+    flight = clamp((s - 0.476) / 0.524)
+  const a = (0.166 + 0.791 * clamp(p) ** 2) * (1 - hit * hit) + 0.42 * Math.sin(PI * flight),
+    x = 0.493 + 0.408 * flight,
+    y = 1.397 + 0.202 * Math.sin(PI * flight) - 0.396 * flight * flight
+  m.shape('bud', x, y, 0.117 + 0.207 * flight, 0.239, 0.204, 0.257, '#b6a490', 'linen', flight * 6)
+  const X = 0.493 + 0.706 * (Math.cos(a) - 1),
+    Y = 1.666 + 0.706 * Math.sin(a) + 0.329 * (1 - clamp(p))
+  m.rod(
+    -0.215 - 0.156 * Math.cos(a),
+    1.666 - 0.156 * Math.sin(a) + 0.329 * (1 - clamp(p)),
+    0.117,
+    X,
+    Y,
+    0.117,
+    0.072,
+    oak,
+    'wood',
+  )
+  m.shape('round', X, Y, 0.117, 0.217, 0.342, 0.234, '#605d60', 'steel', a)
+  m.shape(
+    'round',
+    X + 0.133 * Math.sin(a),
+    Y - 0.133 * Math.cos(a),
+    0.117,
+    0.226,
+    0.069,
+    0.244,
+    '#bcb9ae',
+    'steel',
+    a,
+  )
+  if (flight > 0)
+    for (let j = 0; j < 13; j++) {
+      const t = clamp(flight * 1.44)
+      m.shape(
+        'pebble',
+        0.493 + noise(j) * t * 0.498,
+        1.464 + 0.321 * Math.sin(t * PI) * noise(j + 7) - 0.522 * t * t,
+        0.117 + 0.476 * t * noise(j + 23),
+        0.036,
+        0.041,
+        0.053,
+        '#c2b6a6',
+      )
+    }
+  m.mark(
+    flight > 0.58 ? 'Finished edge' : flight ? 'Chip breaks free' : 'Unfinished ridge',
+    flight > 0.58 ? 0.49 : x,
+    flight > 0.58 ? 1.406 : y + 0.075,
+    0.142,
+  )
+}
+function parcel(m: Model, p: number) {
+  for (let j = -3; j <= 3; j++) m.beam(-0.512, 1.024, j * 0.157, 0.941, 0.184, 0.152, oak)
+  for (const z of [-0.502, 0.502]) m.beam(-0.91, 1.436, z, 0.092, 1.045, 0.091, dark)
+  m.shape('board', -0.897, 1.458, 0, 0.07, 0.787, 0.999, cream, 'plaster')
+  m.shape('board', -0.499, 1.458, -0.502, 0.796, 0.787, 0.064, cream, 'plaster')
+  for (let j = -1; j <= 1; j++) m.beam(-0.49 + j * 0.381, 1.487, -0.453, 0.048, 0.825, 0.065, dark)
+  for (let j = -2; j <= 2; j++)
+    for (let k = 0; k < 4; k++)
+      m.shape(
+        'round',
+        0.16 + k * 0.235,
+        0.972,
+        j * 0.243,
+        0.232,
+        0.11,
+        0.237,
+        j % 2 ? '#aca091' : '#968e83',
+        'linen',
+      )
+  m.shape('round', 0, 1.052, 0, 0.106, 0.141, 1.165, '#de9537', 'brass')
+  m.beam(-0.502, 1.898, -0.386, 0.982, 0.096, 0.347, wood)
+  const transfer = clamp((p - 1) / 0.631),
+    down = clamp((p - 1.631) / 0.369)
+  const x = -0.498 + transfer * 1.056,
+    y = 1.266 + 0.344 * clamp(p) - 0.433 * down
+  m.shape('round', x, y, 0, 0.358, 0.295, 0.342, '#22799b', 'cloth')
+  for (const k of [-1, 1])
+    m.shape('round', x, y, 0, k === 1 ? 0.363 : 0.019, 0.303, k === 1 ? 0.019 : 0.349, cream)
+  for (const k of [-1, 1])
+    m.shape('hoop', x + 0.043 * k, y + 0.185, 0, 0.106, 0.052, 0.325, cream, 'matte', k * 0.456)
+  m.mark(
+    p === 0
+      ? 'Reshus hayachid'
+      : p <= 1
+        ? 'Akirah · lifting'
+        : down
+          ? 'Hanachah · setting down'
+          : 'Crossing the threshold',
+    x,
+    y,
+    0.174,
+  )
+}
+function finishing(m: Model, i: number, p: number, t: number) {
+  if (i <= 32) letters(m, i, p)
+  else if (i <= 34) masonry(m, i, p)
+  else if (i <= 36) hearth(m, i, p, t)
+  else if (i === 37) stone(m, p)
+  else parcel(m, p)
+}
+export function drawStation(group: T.Group, i: number, p: number, time: number, detail = false) {
+  const m = new Model(detail)
+  if (i < 4) crop(m, i, p)
+  else if (i === 11) textile(m, i, p)
+  else {
+    if ((i < 24 || i > 26) && (i < 33 || i > 36)) table(m)
+    if (i <= 10) bread(m, i, p)
+    else if (i <= 23) textile(m, i, p)
+    else if (i <= 30) hides(m, i, p)
+    else finishing(m, i, p, time)
+  }
+  m.bake(group, true, true)
+  return m
 }
 
 export function workshop(scene: T.Scene) {
@@ -620,53 +572,27 @@ export function workshop(scene: T.Scene) {
     solid(x, z, 1.55, 2.2, i < 4 ? 0.24 : i === 11 ? 1.4 : 1.75)
     return { group, current: 0, goal: 0 }
   })
-  function draw(i: number, p: number, time: number) {
-    const m = new Model()
-    if (i < 4) crop(m, i, p)
-    else if (i === 11) {
-      animal(m, false, 0, p)
-      for (let j = 0; j < 90 * p; j++)
-        m.oval(
-          noise(j) * 0.63 - 0.81,
-          0.087 + noise(j + 52) * 0.16,
-          noise(j + 9) * 0.342 + 0.42,
-          0.143,
-          0.146,
-          0.154,
-          cream,
-        )
-      if (p > 0 && p < 2 && p !== 1) {
-        const x = (p % 1) * 1.21 - 0.58,
-          y = p < 1 ? 1.095 : 0.778,
-          z = p < 1 ? 0.08 : 0.361
-        for (const k of [-1, 1]) {
-          m.rod(x - 0.155, y, z + k * 0.049, x + 0.131, y, z - k * 0.058, 0.019, grey, 'steel')
-          m.shape('hoop', x - 0.19, y, z + k * 0.053, 0.119, 0.096, 0.458, dark, 'steel', 0, 0, PI / 2)
-        }
-      }
-    } else {
-      if ((i < 24 || i > 26) && (i < 33 || i > 36)) table(m)
-      if (i <= 10) bread(m, i, p)
-      else if (i <= 23) textile(m, i, p)
-      else if (i <= 30) hides(m, i, p)
-      else finishing(m, i, p, time)
-    }
-    m.bake(stations[i].group, true, true)
+  function draw(i: number, p: number, t: number) {
+    drawStation(stations[i].group, i, p, t)
   }
   lessons.forEach((l) => draw(l.i, 0, 0))
-  function stage(i: number, value: number) {
+  function stage(i: number, value: number, immediate = false) {
     const item = stations[i]
     if (!value || (item.current === 2 && value === 1) || (item.goal === 2 && value === 1)) {
       item.current = 0
       draw(i, 0, 0)
     }
     item.goal = value
+    if (immediate) {
+      item.current = value
+      draw(i, value, 0)
+    }
   }
   function tick(dt: number, time: number, pos: T.Vector3) {
     for (let i = 0; i < stations.length; i++) {
       const item = stations[i]
       if (item.goal !== item.current) {
-        item.current = Math.min(item.goal, item.current + dt * (i === 25 ? 0.85 : 1.36))
+        item.current = Math.min(item.goal, item.current + dt * (i === 25 ? 0.67 : 0.75))
         draw(i, item.current, time)
       } else if ((i === 35 || i === 36) && item.group.position.distanceTo(pos) < 14)
         draw(i, item.current, time)

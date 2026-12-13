@@ -1,5 +1,6 @@
+import { studyPlayer } from './study'
 import { fullMap, minimap } from './atlas'
-import { colors, areaInfo, observations } from './lessons'
+import { colors, areaInfo } from './lessons'
 import { building } from './build'
 import * as T from 'three'
 import { world, obstacles } from './world'
@@ -61,9 +62,8 @@ let nearby: Lesson | undefined, target: Lesson | undefined, waypoint: Lesson | u
 let menu = '',
   active = false,
   muted = localStorage.getItem('melachos.mute') === '1'
-let film: Lesson | undefined,
-  filmTime = 0,
-  phase = 0
+let film: Lesson | undefined
+
 let toastUntil = 0,
   vy = 0,
   stepTime = 0,
@@ -87,6 +87,7 @@ hud.innerHTML = `
  <div id="film"></div>
  ${touch ? '<div id="joystick"><b></b></div><div id="mobile"><button id="jump">↑</button><button id="use">Use</button><button id="learn">Learn</button></div>' : ''}
 `
+const studio = studyPlayer(renderer, endFilm)
 const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#tools button'))
 el('marker').onclick = () => {
   if (nearby) lesson(nearby)
@@ -158,7 +159,7 @@ function updateHUD() {
     }
   }
   const marker = el('marker')
-  marker.hidden = !focus
+  marker.hidden = !focus || keys.has('KeyC')
   if (focus) {
     const l = focus,
       { x, y } = project(l, l.i < 4 ? 1.23 : l.i === 11 || (l.i >= 24 && l.i <= 26) ? 1.96 : 2.48)
@@ -322,6 +323,7 @@ function settings() {
    ['Shift', 'Sneak'],
    ['Ctrl', 'Sprint'],
    ['Tab', 'Perspective'],
+   ['Hold C', 'Zoom in'],
    ['Left click', 'Use tool'],
    ['Right click', 'View lesson'],
    ['1 – 9', 'Select tool'],
@@ -397,11 +399,11 @@ function lesson(l: Lesson, back = '') {
     `<div class="about">${img(l.tool || 8)}<div><h2>${l.english}</h2><small>${areas[l.area]} · ${l.i + 1} / 39 ${done.has(l.i) ? ' · ✓ Discovered' : ''}</small></div></div>
  <p>${l.info}</p><div class="source"><strong dir="rtl" lang="he">${l.hebrew}</strong><span>Mishnah Shabbos 7:2 · <a target="_blank" rel="noopener" href="https://www.sefaria.org/Shabbat.${l.daf}">Shabbos ${l.daf} ↗</a></span></div><div class="recipe"><b>Practice</b><span>1. ${l.steps[0]}</span><span>2. ${l.steps[1]}</span></div>
  <div class="actions">${back ? '<button id="back">‹ Back</button>' : ''}
- ${near ? '<button id="demo">▶ Watch demo</button><button class="primary" id="practice">Try it myself</button>' : '<button id="track">Track</button><button class="primary" id="visit">Go there</button>'}</div>`,
+ <button id="demo">▶ Watch demo</button>${near ? '<button class="primary" id="practice">Try it myself</button>' : '<button id="track">Track</button><button class="primary" id="visit">Go there</button>'}</div>`,
   )
   if (back) el('back').onclick = () => journal(back === 'map', l.area)
+  el('demo').onclick = () => demo(l)
   if (near) {
-    el('demo').onclick = () => demo(l)
     el('practice').onclick = () => {
       states[l.i] = 0
       stage(l.i, 0)
@@ -441,61 +443,24 @@ function journal(map = false, area = target?.area ?? destination()?.area ?? 0) {
 }
 function demo(l: Lesson) {
   close(false)
-  lock()
+  unlock()
   film = l
-  filmTime = phase = 0
-  states[l.i] = 0
-  stage(l.i, 0)
   hud.classList.add('watch')
-  el('film').innerHTML =
-    `<button id="skip">Skip ${key('Esc')}</button><div class="caption"><h2>${l.name} · ${l.english}</h2><span>${l.info}</span><div id="timeline"></div></div>`
-  el('skip').onclick = () => endFilm(false)
+  studio.open(l)
 }
 function endFilm(complete: boolean) {
-  const l = film!
-  el('film').innerHTML = ''
+  const l = film
+  if (!l) return
+  el('film').replaceChildren()
   hud.classList.remove('watch')
   film = undefined
   if (complete) {
+    states[l.i] = 2
+    stage(l.i, 2, true)
     finish(l)
-    active = touch || !!document.pointerLockElement
-  } else {
-    states[l.i] = 0
-    stage(l.i, 0)
-    active = !!document.pointerLockElement
   }
-}
-function movie(dt: number) {
-  const l = film!
-  filmTime += dt
-  const t = filmTime,
-    h =
-      l.i < 4
-        ? 0.28
-        : l.i === 11 || (l.i >= 24 && l.i <= 26)
-          ? 0.78
-          : l.i >= 33 && l.i <= 36
-            ? 0.65
-            : 1.18
-  const overhead = detailView.includes(l.i)
-  const radius = overhead ? 1.57 : l.i === 25 ? 2.57 : 2.78
-  cam.position.set(
-    l.x + l.face * (radius - 0.46 * Math.sin(t * 0.21)) * Math.max(1, 0.74 / cam.aspect),
-    h + (overhead ? 1.83 : l.i === 25 ? 1.22 - 0.48 * T.MathUtils.clamp((t - 5) / 5, 0, 1) : 1.48),
-    l.z + Math.sin(t * 0.21 - 1.55) * 0.846,
-  )
-  cam.lookAt(l.x, h - (cam.aspect < 0.8 ? 0.7 : l.i === 25 ? 0.15 : 0.26), l.z)
-  player.group.visible = false
-  el('timeline').style.width = Math.min(100, (t / 15) * 100) + '%'
-  const n = t > 10 ? 2 : t > 5.6 ? 1 : 0
-  if (n > phase) {
-    phase = n
-    stage(l.i, n)
-    states[l.i] = n
-    if (l.i !== 25) sound(n === 1 ? 370 : 555, 0.28)
-    el('film').querySelector('span')!.textContent = observations[l.i][n - 1]
-  }
-  if (t > 15) endFilm(true)
+  sceneChanged = true
+  if (navigator.userActivation?.isActive) lock()
 }
 function use(right = false) {
   if (menu || film) return
@@ -563,7 +528,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
   if (e.repeat || e.metaKey || e.altKey) return
   if (film) {
-    if (k === 'Escape') endFilm(false)
+    studio.keyboard(k)
     return
   }
   if (menu) {
@@ -634,11 +599,7 @@ document.addEventListener('mousemove', (e) => {
 })
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 canvas.addEventListener('pointerdown', (e) => {
-  if (film) {
-    endFilm(false)
-    return
-  }
-  if (menu) return
+  if (film || menu) return
   const locked = !!document.pointerLockElement
   if (e.button === 1) {
     const block = free.pick()
@@ -754,7 +715,11 @@ function move(dt: number) {
     sound(84 + Math.random() * 23, 0.079, 0.04, 0, 'triangle')
     stepTime = bob + Math.PI
   }
-  cam.fov = T.MathUtils.lerp(cam.fov, sprint && walk > 0.45 ? 79 : 72, 1 - Math.exp(-dt * 8))
+  cam.fov = T.MathUtils.lerp(
+    cam.fov,
+    keys.has('KeyC') ? 36 : sprint && walk > 0.45 ? 79 : 72,
+    1 - Math.exp(-dt * 8),
+  )
   swing = Math.max(0, swing - dt * 3.9)
 }
 function view() {
@@ -801,32 +766,32 @@ function run() {
     dt = Math.min(0.1, (now - last) * 0.001)
   last = now
   clock += dt
+  if (film) {
+    studio.render(dt, sceneChanged)
+    sceneChanged = false
+    requestAnimationFrame(run)
+    return
+  }
   if (menu && !sceneChanged) {
     requestAnimationFrame(run)
     return
   }
   sceneChanged = false
-  const watching = !!film
-  if (film) {
-    free.hide()
-    movie(dt)
-  } else {
-    if (!menu) for (let n = 0, count = Math.ceil(dt * 90); n < count; n++) move(dt / count)
-    cam.updateProjectionMatrix()
-    view()
-    cam.updateMatrixWorld()
-    if (!menu) {
-      updateHUD()
-      if (!target) free.aim(cam, pos, slot)
-      else free.hide()
-    }
+  if (!menu) for (let n = 0, count = Math.ceil(dt * 90); n < count; n++) move(dt / count)
+  cam.updateProjectionMatrix()
+  view()
+  cam.updateMatrixWorld()
+  if (!menu) {
+    updateHUD()
+    if (!target) free.aim(cam, pos, slot)
+    else free.hide()
   }
   tickWorld(clock, pos)
   tickWorkshop(dt, clock, pos)
   animateBurst(dt)
   renderer.clear()
   renderer.render(scene, cam)
-  if (!third && !watching) {
+  if (!third && !keys.has('KeyC')) {
     renderer.clearDepth()
     renderer.render(handScene, handCam)
   }

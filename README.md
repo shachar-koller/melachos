@@ -6,7 +6,9 @@ Explore a 3D village and discover the 39 melachos of Shabbos through weekday exa
 
 Open **Melachos.html** in a WebGL 2 browser. For a local web server, run `npm ci` followed by `npm run dev` and follow the printed localhost link.
 
-Click the sprout label to see the first lesson or click the landscape to capture the mouse and walk to the planting plot. Left-click to carry out each of the two actions. The tool equips automatically. Right-click for a lesson with a source link, then choose **Watch demo** or **Try it myself**. A demo moves the camera for 15 seconds. Click or press Esc to skip.
+Click the sprout label to see the first lesson or click the landscape to capture the mouse and walk to the planting plot. Left-click to carry out each of the two actions. The tool equips automatically. Right-click for a lesson with a source link, then choose **Watch demo** or **Try it myself**. You can also start a demo from any lesson in the map or field book.
+
+**Watch demo** opens an 18-second close-up with captions for both steps. A line points to the part that is changing. Drag to rotate the model, use the wheel or + and − to zoom, and reset the camera with ⟲. Toggle the labels with Aa. Drag the timeline to pause on a specific moment. Switch between normal, half and quarter speed with the speed button. Space pauses or continues, the left and right arrows move one second, and R replays. Press Esc to leave early and retain your previous progress. Watching to the end completes that lesson and returns you to the same spot in the village.
 
 The gold diamond on the minimap marks your next undiscovered melacha, or the destination you chose to track. North stays up and the white arrow turns with you. Finishing a lesson saves progress, updates the minimap and leaves you free to walk. Revisit a finished station to replay it.
 
@@ -15,6 +17,7 @@ The gold diamond on the minimap marks your next undiscovered melacha, or the des
 | WASD, mouse | Move and turn |
 | Space, Shift, Ctrl | Jump, sneak, sprint |
 | Tab | Toggle first and third person |
+| Hold C | Zoom in and hide your hand and the station label |
 | E, number keys, wheel | Inventory, select a slot, cycle the hotbar |
 | M, J | Open the map or field book. Select an entry to track it or travel to it |
 | Left click, right click | Perform an action or open the lesson |
@@ -43,9 +46,12 @@ Rav Pappa explicitly uses the bread sequence on Shabbos 74b. The other map headi
 
 Use a current Node.js LTS release. Run `npm run build` to type-check the TypeScript, produce the site in `dist/` and regenerate the portable HTML. With Google Chrome installed, run `npm test` for a 39-station walkthrough and `node tests/look.mjs` for offline desktop and touch-layout checks. Screenshots go into the ignored screenshots directory. With the dev server on port 5173, run `node tests/review.mjs 0 11` to capture both stages of any zero-based station indices.
 
+Run `node tests/study.mjs 6 18 22` to check demo controls and save four frames for each of those stations. Set `OFFLINE=1` to test the portable file, `MOBILE=1` for a phone viewport or `FRAMES=2,7,9,14,17` for specific times in seconds.
+
 - `src/lessons.ts` contains explanations, source references, captions and coordinates.
 - `src/atlas.ts` draws the shared terrain, minimap and full map.
-- `src/workshop.ts` animates the learning stations.
+- `src/workshop.ts`, `src/grain.ts` and `src/fibers.ts` draw the stations in both modes. Each action uses progress from 0 to 1 or 1 to 2 so seeking back and forth rebuilds the same pose.
+- `src/study.ts` handles close-up camera framing, labels, playback and scrubbing.
 - `src/model.ts`, `src/actors.ts`, `src/world.ts` and `src/nature.ts` generate the models and landscape.
 - `src/build.ts` and `src/blocks.ts` handle player-built blocks.
 - `src/main.ts` handles the camera, input, UI, tutorial sequences and progress.

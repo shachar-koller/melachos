@@ -616,44 +616,6 @@ footer {
 #hud.watch > :not(#film) {
   display: none;
 }
-#hud.watch #film {
-  display: block;
-}
-#film {
-  position: absolute;
-  inset: 0;
-  border-block: 6vh solid #13111a;
-}
-#skip {
-  position: absolute;
-  right: 4%;
-  top: 4%;
-  background: #16131bcc;
-  padding: 7px 15px;
-  border-radius: 4px;
-}
-.caption {
-  position: absolute;
-  bottom: 4%;
-  left: 50%;
-  translate: -50%;
-  width: min(92vw, 630px);
-  background: #1e191eed;
-  padding: 16px 25px;
-  text-align: center;
-  line-height: 1.5;
-  border-radius: 5px;
-}
-.caption h2 {
-  margin-bottom: 5px;
-}
-#timeline {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 4px;
-  background: var(--gold);
-}
 #mobile,
 #joystick {
   position: absolute;
@@ -791,13 +753,6 @@ footer {
   }
 }
 @media (max-width: 670px) {
-  .caption {
-    font-size: 15px;
-    padding: 10px 14px;
-  }
-  .caption h2 {
-    font-size: 19px;
-  }
   #toast {
     max-width: 72vw;
   }
@@ -829,15 +784,6 @@ footer {
   }
   #toast {
     bottom: 105px;
-  }
-  .caption {
-    font-size: 14px;
-    padding: 7px 12px;
-    max-width: 75%;
-    line-height: 1.25;
-  }
-  .caption h2 {
-    font-size: 18px;
   }
 }
 #map {
@@ -1020,9 +966,6 @@ section.panel button {
   max-width: 90vw;
   white-space: normal;
   text-align: center;
-}
-#film .caption {
-  pointer-events: none;
 }
 @media (max-width: 670px) {
   #map span {
