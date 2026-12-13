@@ -1,0 +1,22 @@
+# Nine weekday demonstrations
+
+The two actions in each row are the two player inputs. Watch plays the two movements continuously with time to read the captions before and after. The last pose must make sense with labels off. These examples illustrate the work. They do not give practical rulings or minimum amounts.
+
+| Lesson | Start | Action | Result |
+| --- | --- | --- | --- |
+| Kotzeir · reaping | Two small stands of ripe wheat grow from the soil. | A hand draws the inside curve of a sickle through the first stand. It lifts clear, reaches around the second and pulls again. Each stem tips only after contact. | Cut wheat lies beside short stalks still rooted in the soil. Gathering comes later. |
+| Dash · threshing | Cut ears of wheat lie on a dark cloth. Look for the gold grains held in pale husks. | A hand brings a wooden beater down on one ear, then the other. At each impact the husks open and individual kernels tumble free. | Bare straw, loose kernels and bits of husk share the cloth. The grain has come out of the plant. Cleaning it comes later. |
+| Boreir · selecting | Three dark pebbles are mixed into a dish of grain. A second dish is empty. | A thumb and finger pinch one pebble and release it over the empty dish. The hand repeats the pick and drop for the other two. | Grain remains in one dish and the unwanted stones are in the other. |
+| Merakeid · sifting | Brown bran flakes are mixed into white flour in a mesh sieve on a low bench. | Hands lift it just enough to clear the cloth and shake it sideways. Follow the white particles through the mesh. | Flour collects below and coarse bran stays above. |
+| Kosheir · tying | Two separate cords need a lasting join. Light bindings identify their tips. | Hands cross the tips and tuck one under, then make the opposite turn and pull apart. | The two interlocking turns hold the cords together after the hands let go. |
+| Matir · untying | The same lasting join needs to be undone to reuse the cords. | Hands ease the turns apart and withdraw the tips, then undo the remaining crossing. | Two intact cords lie separately. |
+| Tofeir · sewing | Two folded cloth edges stand apart. A small steel needle carries contrasting thread with a knotted end. | A hand guides the needle through both folds and pulls the thread snug. It makes a second pass and secures the end. | Two taut stitches hold the edges together. The ends are secured against slipping. |
+| Tzad · trapping | A live deer has a clear exit from a small pen. | A hand slides the gate partway, then closes the remaining gap. The gate travels along the fence, clear of the road. | With the only exit closed the deer can be caught without a further chase. |
+| Shocheit · slaughtering | The captured deer is alive and breathing beside a worker. | The worker kneels beside the deer, then performs the slaughter. The action is shown in silhouette against the intact hide, without a wound. | Only after the worker acts does the deer become still. The hide remains attached for Mafshit. |
+
+## What the pictures can establish
+
+- [Mishnah Shabbos 7:2](https://www.sefaria.org/Mishnah_Shabbat.7.2) gives the sequence. See [Rambam, Shabbos 8](https://www.sefaria.org/Mishneh_Torah%2C_Sabbath.8) §§3, 7, 11–13 and 16 for detaching growth, threshing, selecting waste from food and sifting flour. The sickle and beater are examples of farm tools. Neither tool defines the melacha.
+- **Knot qualification for review.** [Mishnah Shabbos 15:1](https://www.sefaria.org/Mishnah_Shabbat.15.1) pairs tying and untying. [Orach Chayim 317:1 and the Rema](https://www.sefaria.org/Shulchan_Arukh%2C_Orach_Chayim.317.1) record different views about craftsmanship and permanence. The square knot illustrates the motion of a lasting join. Its shape alone cannot establish liability or the maker's intent.
+- [Shabbos 74b](https://www.sefaria.org/Shabbat.74b) and [Rambam, Shabbos 10:9](https://www.sefaria.org/Mishneh_Torah%2C_Sabbath.10.9) discuss two stitches secured at both ends. The close-up simplifies tying off.
+- [Shabbos 106b–107a](https://www.sefaria.org/Shabbat.106b) and [Rambam, Shabbos 10:23](https://www.sefaria.org/Mishneh_Torah%2C_Sabbath.10.23) distinguish closing the last escape route from merely approaching a deer. [Rambam, Shabbos 11:1](https://www.sefaria.org/Mishneh_Torah%2C_Sabbath.11.1) describes taking life, netilas neshama. The scene omits procedural details of shechita.

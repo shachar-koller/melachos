@@ -1,6 +1,8 @@
+import { hand, motion } from './actions'
 import { Model, noise, type Point } from './model'
 import { animal, clamp } from './actors'
 import { CatmullRomCurve3, Color, Vector3 } from 'three'
+import { cords, yarn } from './cords'
 const pi = Math.PI,
   cream = '#ffedc3',
   red = '#dc361c',
@@ -10,27 +12,69 @@ const pi = Math.PI,
   oak = '#e1a060',
   brass = '#df9b46'
 const smooth = (p: number) => clamp(p) ** 2 * (3 - 2 * clamp(p))
+// A continuous winding around the axle, with the final wrap feeding the yarn.
+function bobbin(
+  m: Model,
+  x: number,
+  y: number,
+  z: number,
+  scale: number,
+  turn: number,
+  color: string,
+) {
+  m.shape('bobbin', x, y, z, scale, scale, scale, oak, 'wood', 0, 0, turn)
+  const wraps: Point[] = []
+  const steps = m.detail ? 216 : 108
+  for (let j = 0; j <= steps; j++) {
+    const u = j / steps
+    const angle = turn + 18 * pi * u
+    const radius = scale * (0.068 + 0.005 * Math.sin(pi * u))
+    wraps.push([
+      x + scale * 0.177 * (u - 0.5),
+      y + radius * Math.sin(angle),
+      z + radius * Math.cos(angle),
+    ])
+  }
+  m.rod(x - scale * 0.093, y, z, x + scale * 0.093, y, z, 0.132 * scale, color, 'linen')
+  m.stroke(wraps, 0.023 * scale, color, 'linen')
+  for (const k of [-1, 1]) {
+    const end = x + k * 0.125 * scale
+    m.rod(end, y, z, end + k * 0.014 * scale, y, z, 0.053 * scale, brass, 'brass')
+    m.oval(
+      end + k * 0.004 * scale,
+      y - scale * 0.071 * Math.sin(turn),
+      z + scale * 0.071 * Math.cos(turn),
+      0.014 * scale,
+      0.024 * scale,
+      0.024 * scale,
+      brass,
+    )
+  }
+}
 function loom(m: Model, i: number, p: number) {
   const weaving = i >= 18,
     progress = i === 19 ? 2 - p : p
   const row = progress > 1 ? 1 : 0,
     f = progress - row,
     travel = smooth((f - 0.1) / 0.69)
-  const shed = smooth(f / 0.15) * (1 - smooth((f - 0.76) / 0.2))
+  const shed = smooth(f / 0.1) * (1 - smooth((f - 0.79) / 0.13))
   const press = smooth((f - 0.79) / 0.21)
   const y = 1.48 + row * 0.044 + 0.17 * (1 - press)
-  const x = (row ? -1 : 1) * (-0.738 + 1.476 * travel)
+  // The shuttle clears the outer yarn before the warp closes behind it.
+  const x = (row ? -1 : 1) * (-0.91 + 1.82 * travel)
   for (const s of [-1, 1]) {
     const u = s * 0.861
-    m.shape('post', u, 1.71, 0, 0.124, 1.57, 0.16, walnut, 'wood')
-    for (const y of [1.224, 2.197]) m.shape('timber', u, y, 0, 0.134, 0.023, 0.17, brass, 'brass')
-    m.beam(u, 0.986, 0, 0.19, 0.135, 0.92, oak)
-    m.rod(u, 1, 0.41, u, 1.4, 0, 0.088, walnut, 'wood', 'board')
+    m.shape('post', u, 1.71, -0.215, 0.124, 1.57, 0.16, walnut, 'wood')
+    for (const y of [1.224, 2.197])
+      m.shape('timber', u, y, -0.215, 0.134, 0.023, 0.17, brass, 'brass')
+    m.shape('loomFoot', u, 0.917, -0.085, 1, 1, 1, oak, 'wood', 0, -pi / 2)
+    m.shape('loomBrace', u, 0.917, -0.215, 1, 1, 1, walnut, 'wood', 0, -pi / 2)
     const h = 1.72 + s * 0.643
-    m.rod(-1, h, 0, 1, h, 0, 0.137, oak, 'wood')
+    m.rod(-1, h, 0, 1, h, 0, 0.137, oak, 'wood', 'roller')
     for (const k of [-1, 1]) {
       m.rod(k * 0.755, h, 0, k * 0.8, h, 0, 0.17, brass, 'brass')
-      m.shape('disk', k * 0.862, h, 0.089, 0.068, 0.025, 0.068, brass, 'brass', 0, 0, pi / 2)
+      m.shape('rollerBearing', k * 0.861, h, 0, 1, 1, 1, walnut, 'wood', 0, -pi / 2)
+      m.rod(k * 0.928, h, 0, k * 1.01, h, 0, 0.16, brass, 'brass', 'pegCap')
     }
   }
   const count = 12
@@ -42,7 +86,7 @@ function loom(m: Model, i: number, p: number) {
       const u = warpX(j - 0.5),
         h = j % 2 ? 2.363 : 1.077
       m.rod(u, h, 0, u, h, 0.142, 0.109, walnut, 'wood', 'grip')
-      m.rod(u, h, 0.138, u, h, 0.158, 0.127, brass, 'brass')
+      m.rod(u, h, 0.132, u, h, 0.177, 0.127, brass, 'brass', 'pegCap')
     }
     const position = 6 * p
     const strand: Point[] = []
@@ -72,21 +116,12 @@ function loom(m: Model, i: number, p: number) {
         }
       }
     }
-    m.stroke(strand, 0.036, cream)
+    yarn(m, strand, 0.036, cream)
     const [u, h, z] = strand[strand.length - 1]
     const depth = z + 0.22,
       spin = position * 16
     m.rod(u, h, z, u, h, depth - 0.07, 0.031, cream)
-    m.rod(u - 0.117, h, depth, u + 0.117, h, depth, 0.139, blue)
-    for (let j = -4; j <= 4; j++) {
-      const x = u + j * 0.022
-      m.rod(x - 0.009, h, depth, x + 0.009, h, depth, 0.148, cream)
-    }
-    for (const k of [-1, 1]) {
-      const x = u + 0.114 * k
-      m.rod(x - 0.015, h, depth, x + 0.015, h, depth, 0.201, blue, 'glaze')
-      m.rod(x, h, depth, x, h + 0.101 * Math.sin(spin), depth + 0.101 * Math.cos(spin), 0.034, gold)
-    }
+    bobbin(m, u, h, depth, 1, spin, cream)
     m.mark(
       !p ? 'Yarn spool' : p === 2 ? 'Taut warp' : 'Winding the warp',
       p === 2 ? 0.54 : u,
@@ -102,7 +137,8 @@ function loom(m: Model, i: number, p: number) {
     const split = weaving ? (j % 2 ? 1 : -1) * (row ? -1 : 1) * shed * 0.141 : 0
     if (selected) {
       // The heddle tensions the whole span between the two beams.
-      m.stroke(
+      yarn(
+        m,
         [
           [u, 1.08, 0],
           [u, 1.715, lift * 0.288],
@@ -122,7 +158,7 @@ function loom(m: Model, i: number, p: number) {
       [u, 1.91, split],
       [u, 2.36, 0],
     ]
-    m.stroke(coords, 0.036, cream)
+    yarn(m, coords, 0.036, cream)
   }
   if (i === 17) {
     for (let j = 0; j < 2; j++) {
@@ -136,11 +172,22 @@ function loom(m: Model, i: number, p: number) {
         path.push([u + 0.077 * Math.sin(t), 1.74 + 0.088 * Math.cos(t), z + 0.107 * Math.cos(t)])
       }
       if (a > 0) {
-        m.stroke(path, 0.029, red)
+        yarn(m, path, 0.029, red)
         const tie: Point = [u, 1.936, z + 0.236]
         for (const k of [0, 40]) m.rod(...path[k], ...tie, 0.021, red)
         m.rod(...tie, u, 2.079, z + 0.371, 0.048, walnut, 'wood')
-        m.rod(u - 0.078, 2.079, z + 0.371, u + 0.078, 2.079, z + 0.371, 0.058, oak, 'wood')
+        m.rod(
+          u - 0.078,
+          2.079,
+          z + 0.371,
+          u + 0.078,
+          2.079,
+          z + 0.371,
+          0.074,
+          oak,
+          'wood',
+          'heddlePull',
+        )
       }
       if ((p <= 1 ? 0 : 1) === j)
         m.mark(a > 0.58 ? 'Raised warp' : a ? 'Heddle loop' : 'Warp thread', u, 1.74, z + 0.06)
@@ -157,25 +204,26 @@ function loom(m: Model, i: number, p: number) {
   // A continuous weft bends around alternating warp threads. Unweaving runs the path backwards.
   function weft(r: number, h: number, t: number, c: string) {
     const k = r % 2 ? -1 : 1,
-      points: Point[] = [[-0.704 * k, h, 0]]
-    for (let j = 0; (j + 0.5) / count < t; j++) {
-      points.push([warpX(j) * k, h, (j % 2 ? -1 : 1) * 0.046 * (r === row ? 1 - shed : 1)])
+      points: Point[] = []
+    // Sample a continuous wave at the actual warp positions. The passing
+    // shuttle holds the shed open, then the weft wraps around each warp.
+    const depth = 0.046 * (r === row ? 1 - shed : 1)
+    const steps = count * (m.detail ? 10 : 6)
+    for (let j = 0; j <= Math.ceil(steps * t); j++) {
+      const u = Math.min(t, j / steps)
+      const x = -0.704 + 1.408 * u
+      const z =
+        depth * Math.cos((pi * (x - warpX(0))) / 0.12) * smooth((0.704 - Math.abs(x)) / 0.044)
+      points.push([k * x, h, z])
     }
-    points.push([(-0.704 + 1.408 * t) * k, h, 0])
-    m.stroke(points, 0.043, c)
-    if (t === 1 && r !== 1)
-      m.curve(
-        [
-          [0.663 * k, h, -0.046],
-          [0.702 * k, h, 0],
-          [0.702 * k, h + 0.037, 0],
-          [0.663 * k, h + 0.044, 0.046],
-        ],
-        0.039,
-        c,
-        'matte',
-        7,
-      )
+    // Turn at the selvedge only once the row has been pressed down.
+    if (r < row) {
+      for (let j = 1; j <= 8; j++) {
+        const angle = (pi * j) / 8
+        points.push([k * (0.704 + 0.022 * Math.sin(angle)), h + 0.022 * (1 - Math.cos(angle)), 0])
+      }
+    }
+    yarn(m, points, 0.043, c)
   }
   for (let j = -8; j < 0; j++) weft(j, 1.48 + j * 0.044, 1, j === -3 || j === -6 ? gold : blue)
   if (row) weft(0, 1.48, 1, red)
@@ -183,7 +231,15 @@ function loom(m: Model, i: number, p: number) {
   // Keep the working row attached to the edge while it slides down to the cloth.
   const edge = row ? 0.704 : -0.704
   if (i !== 19 || travel > 0)
-    m.rod(edge, 1.48 + row * 0.044, 0, edge, y, 0, 0.032, row ? '#ed6919' : red)
+    yarn(
+      m,
+      [
+        [edge, 1.48 + row * 0.044, 0],
+        [edge, y, 0],
+      ],
+      0.037,
+      row ? '#ed6919' : red,
+    )
   if (i === 19) {
     // Keep the extracted orange pick visible while the next pick comes free.
     const tipX = -0.704 * (row ? -1 : 1) * (1 - 2 * travel)
@@ -205,7 +261,7 @@ function loom(m: Model, i: number, p: number) {
           0.225 + 0.036 * t,
         ])
       }
-      m.stroke(path, 0.036, color)
+      yarn(m, path, 0.036, color)
     }
     if (!row) loosePick(0.704, 1.694, 1, '#ed6919')
     loosePick(tipX, y, 1 - travel, row ? '#ed6919' : red)
@@ -214,29 +270,27 @@ function loom(m: Model, i: number, p: number) {
     return
   }
   const sy = 1.735 + 0.044 * smooth(progress - 0.5)
-  const sz = 0.208 * (1 - smooth((0.738 - Math.abs(x)) / 0.205))
-  for (const sign of [-1, 1]) {
-    m.curve(
-      [
-        [x - 0.186, sy, sz],
-        [x - 0.09, sy, sz + 0.078 * sign],
-        [x + 0.09, sy, sz + 0.078 * sign],
-        [x + 0.186, sy, sz],
-      ],
-      0.028,
-      oak,
-      'wood',
-      10,
-    )
-    m.rod(x + sign * 0.08, sy, sz, x + sign * 0.09, sy, sz, 0.084, brass, 'brass')
-  }
-  m.rod(x - 0.09, sy, sz, x + 0.09, sy, sz, 0.046, walnut, 'wood')
-  for (let j = -5; j <= 5; j++)
-    m.shape('hoop', x + j * 0.012, sy, sz, 0.108, 0.108, 0.38, row ? '#ed6919' : red, 'matte', 0, pi / 2)
-  m.rod(x, sy, sz, x * 0.954, y, 0, 0.028, row ? '#ed6919' : red)
+  m.shape('boatShuttle', x, sy, 0, 1, 1, 1, oak, 'wood')
+  m.rod(x - 0.14, sy, 0, x + 0.14, sy, 0, 0.023, brass, 'brass')
+  bobbin(m, x, sy, 0, 0.66, travel * 8 * pi, row ? '#ed6919' : red)
+  curvedYarn(
+    m,
+    [
+      [x, sy, 0],
+      [x, sy - 0.056, 0],
+      [x * (0.704 / 0.91), y, 0],
+    ],
+    0.032,
+    row ? '#ed6919' : red,
+  )
   if (p === 0 || p === 2)
-    m.mark(progress === 2 ? 'Two woven rows' : 'Warp threads', -0.19, progress === 2 ? 1.52 : 1.89, 0.03)
-  else if (shed > 0.22) m.mark(row ? 'Return pass' : 'Shuttle', x, sy, sz + 0.034)
+    m.mark(
+      progress === 2 ? 'Two woven rows' : 'Warp threads',
+      -0.19,
+      progress === 2 ? 1.52 : 1.89,
+      0.03,
+    )
+  else if (shed > 0.22) m.mark(row ? 'Return pass' : 'Shuttle', x, sy, 0.034)
   else m.mark('Crosswise thread', 0, y, 0.03)
 }
 // Both lessons use the same folded edges. Each strip follows its local
@@ -302,6 +356,15 @@ function panels(m: Model, edge: (z: number) => number, rise: (z: number) => numb
     m.stroke(selvedge, 0.032, side === 1 ? '#347b96' : '#429ca6', 'linen')
   }
 }
+function curvedYarn(m: Model, points: Point[], diameter: number, color: string) {
+  const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)))
+  yarn(
+    m,
+    curve.getPoints(m.detail ? 24 : 12).map((p) => p.toArray()),
+    diameter,
+    color,
+  )
+}
 function tearing(m: Model, p: number) {
   const front = -0.56 + 0.685 * p
   const opened = (z: number) => smooth((front - z + 0.109) / 0.33)
@@ -331,8 +394,19 @@ function tearing(m: Model, p: number) {
         h = 1.071 + rise(z)
       const snap = smooth((front - z) / 0.114)
       const jump = Math.sin(pi * snap)
-      m.oval(side * (gap + 0.079), h - 0.007, z, 0.051, 0.016, 0.047, '#112834')
-      m.curve(
+      m.shape(
+        'stitchPad',
+        side * (gap + 0.079),
+        h - 0.007,
+        z,
+        0.051,
+        0.016,
+        0.047,
+        '#112834',
+        'linen',
+      )
+      curvedYarn(
+        m,
         [
           [side * (gap + 0.079), h, z],
           [side * (gap + 0.04), h + 0.017, z],
@@ -341,8 +415,6 @@ function tearing(m: Model, p: number) {
         ],
         0.03,
         gold,
-        'matte',
-        12,
       )
     }
   }
@@ -350,189 +422,141 @@ function tearing(m: Model, p: number) {
   else m.mark(p ? 'Seam breaking' : 'Damaged seam', 0, 1.08, Math.min(0.438, front))
 }
 function seam(m: Model, p: number) {
-  const first = smooth((p - 0.74) / 0.26),
-    second = smooth((p - 1.74) / 0.26)
-  const edge = (z: number) => 0.129 - 0.116 * (first + (second - first) * smooth((z + 0.15) / 0.3))
-  panels(m, edge, () => 0)
-  const r = p > 1 ? 1 : 0,
-    f = p - r,
-    dir = r ? -1 : 1
-  const z = -dir * 0.15,
-    d = edge(z) + 0.083
-  const start = -dir * d,
-    end = -start
-  const up = smooth(f / 0.23),
-    v = smooth((f - 0.23) / 0.34)
-  const down = smooth((f - 0.57) / 0.23),
-    pull = smooth((f - 0.74) / 0.26)
-  const arc = Math.sin(pi * v)
-  // Rotate the needle about its midpoint once the eye has cleared the cloth.
-  const cx = start + (end - start) * v,
-    cy = 0.889 + 0.362 * up - 0.369 * down + 0.079 * arc
-  const along = (distance: number, offset = 0): Point => [
-    cx + dir * (distance * arc + offset * Math.cos(pi * v)),
-    cy + distance * Math.cos(pi * v) - offset * arc,
-    z,
-  ]
-  const tip = along(0.148),
-    eye = along(-0.112)
+  const [x, y, z] = motion('sewingNeedle', p)
+  const first = smooth((p - 0.615) / 0.231),
+    second = smooth((p - 1.64) / 0.223)
+  const gap = (v: number) => 0.017 - 0.015 * mixStitches(v)
+  function mixStitches(v: number) {
+    return first + (second - first) * smooth((v + 0.051) / 0.102)
+  }
+  const seamY = 1.014,
+    top = 1.044
+  const edge = (v: number) => gap(v) + 0.012
+  const thread = '#ffbe33'
+  m.shape('round', 0, 0.925, 0, 1.22, 0.017, 0.758, '#142f3c', 'cloth')
+  // Bend a thin sheet up into a folded lip. Both sides of each needle
+  // pass remain visible above the table.
   for (const k of [-1, 1]) {
-    m.oval(k * d, 1.064, z, 0.06, 0.016, 0.049, '#122731')
-    if (r) m.oval(k * 0.096, 1.064, -z, 0.06, 0.016, 0.049, '#122731')
+    const c = new Color(k < 0 ? '#248498' : '#21587f')
+    m.sheet('fold' + k, 'cloth', (u, v, h, tint) => {
+      const d = k < 0 ? 1 - u : u,
+        along = (v - 0.5) * 0.588
+      const bend = smooth(d / 0.162)
+      const a = (Math.min(1, d / 0.162) * pi) / 2
+      const width =
+        gap(along) + 0.012 * h * Math.cos(a) + 0.021 * bend + Math.max(0, d - 0.162) * 0.54
+      tint.copy(c).multiplyScalar((1.21 - 0.31 * bend) * (0.79 + 0.21 * h))
+      return [
+        k * width,
+        top - 0.105 * bend + 0.012 * h * Math.sin(a) + 0.003 * Math.sin(57 * along + 12 * d) * bend,
+        along,
+      ]
+    })
+    const lip: Point[] = []
+    for (let j = 0; j <= 64; j++) {
+      const v = (j / 64 - 0.5) * 0.583
+      lip.push([k * (gap(v) + 0.006), top, v])
+    }
+    m.stroke(lip, 0.012, k < 0 ? '#41a5b0' : '#3c78a5', 'linen')
+    for (let j = -11; j <= 11; j++) {
+      const v = j * 0.024
+      m.rod(k * 0.408, 0.956, v, k * 0.408, 0.956, v + 0.014, 0.003, cream)
+    }
+    for (const v of [-0.051, 0.051]) {
+      m.oval(k * edge(v), seamY, v, 0.005, 0.012, 0.012, '#143844')
+    }
   }
-  if (r) {
-    m.rod(-0.096, 1.081, -z, 0.096, 1.081, -z, 0.041, gold)
-    m.rod(0.096, 1.051, -z, d, 1.051, z, 0.025, gold)
+  const eye: Point = [x - 0.055 * 0.68, y, z]
+  m.shape('sewingNeedle', x, y, z, 0.68, 0.84, 0.82, '#f4faff', 'steel', 0, 0, pi / 2)
+  // Pass the needle from pushing hand to receiving hand at the folds.
+  // On the return path the needle is high enough to clear both edges.
+  const rest = smooth((p - 1.97) / 0.03)
+  for (const k of [-1, 1]) {
+    // The receiving hand arrives before the pushing hand lets go.
+    const release = smooth((-k * x - 0.002) / 0.114)
+    const t = release + (1 - release) * rest
+    const touch =
+      k < 0 ? Math.min(-edge(z) - 0.004, x - 0.032) : Math.max(edge(z) + 0.004, x + 0.035)
+    const anchor = k < 0 ? -0.23 : 0.243
+    const u = touch + (anchor - touch) * release + k * rest * 0.081
+    hand(m, [u, y + t * 0.074, z + 0.048 * t], 0.76, (-k * pi) / 2, 0.001 + 0.014 * t)
   }
-  if (f < 0.8) {
-    m.rod(...along(-0.079), ...along(0.093), 0.031, '#e6eff6', 'steel')
-    m.rod(...along(0.093), ...tip, 0.026, '#ffffff', 'steel', 'peak')
-    for (const k of [-1, 1])
-      m.curve([along(-0.079), along(-0.11, 0.022 * k), along(-0.145)], 0.012, '#dee8ef', 'steel', 8)
-  }
-  if (eye[1] > 1.065 || down > 0) {
-    const slack = 1 - pull
-    const height = 1.081 + slack * (0.074 + 0.168 * up)
-    const last: Point = eye[1] < 1.065 ? [end, 1.071, z] : eye
-    m.curve(
-      [
-        [start, 1.071, z],
-        [start * 0.88, 1.081 + (height - 1.081) * 0.76, z + 0.097 * slack],
-        [(start + last[0]) / 2, height, z + 0.13 * slack],
-        last,
-      ],
-      0.036,
-      gold,
-      'linen',
-      28,
-    )
-  }
-  if (p > 1.79) {
-    const a = smooth((p - 1.79) / 0.21)
-    const loop: Point[] = []
-    for (let j = 0; j <= 32; j++) {
-      const angle = (j * pi) / 16
-      loop.push([
-        -d - (0.092 - 0.068 * a) * (1 - Math.cos(angle)),
-        1.094 + (0.018 * j) / 32,
-        z + (0.075 - 0.047 * a) * Math.sin(angle),
+  const line = (path: Point[]) => m.curve(path, 0.0053, thread, 'linen', 36)
+  // The first end is knotted before the needle enters the folded edges.
+  const a = edge(-0.051) + 0.007,
+    b = edge(0.051) + 0.007
+  m.oval(-a - 0.004, seamY, -0.051, 0.013, 0.011, 0.012, thread)
+  line([
+    [-a - 0.003, seamY, -0.051],
+    [-a - 0.01, 1.009, -0.06],
+    [-a - 0.012, 0.99, -0.074],
+  ])
+  line([[eye[0] - 0.025, y - 0.012, z - 0.026], [eye[0] - 0.015, y - 0.005, z - 0.011], eye])
+  const mix = (a: Point, b: Point, t: number): Point => a.map((x, k) => x + (b[k] - x) * t) as Point
+  const turn = (v: number, d: number, start: number, finish: number) => {
+    const left: Point = [-d, seamY, v],
+      right: Point = [d, seamY, v]
+    const wrap = smooth((p - start) / (finish - start))
+    // Follow the eye through the holes before laying thread over the fold.
+    if (!wrap) {
+      if (eye[0] >= -d && eye[0] <= d) {
+        m.rod(...left, ...eye, 0.0053, thread, 'linen')
+        return
+      }
+      const through = eye[0] > d
+      if (through) m.rod(...left, ...right, 0.0053, thread, 'linen')
+      const from = through ? right : left
+      const sag = clamp(Math.abs(eye[0] - from[0]) * 6)
+      line([from, [(from[0] + eye[0]) / 2, (seamY + y) / 2 - 0.029 * sag, v + 0.041 * sag], eye])
+      return
+    }
+    m.rod(...left, ...right, 0.0053, thread, 'linen')
+    const path: Point[] = [
+      right,
+      [d + 0.006, top + 0.004, v],
+      [0, top + 0.009, v],
+      [-d - 0.006, top + 0.004, v],
+      left,
+    ]
+    // Bring each bend into contact in order, leaving the moving end free.
+    for (let j = 1; j < path.length; j++) {
+      path[j] = mix(mix(right, eye, j / 5), path[j], smooth(2 * wrap - (j - 1) / 3))
+    }
+    if (wrap < 1) path.push(eye)
+    line(path)
+    if (wrap < 1) return
+    if (v < 0) {
+      const feed = smooth((p - 1) / 0.22)
+      if (feed)
+        line([left, [-a - 0.01, seamY, v + 0.052 * feed], mix(left, [-b, seamY, 0.051], feed)])
+      if (p < 1.22)
+        line([mix(left, [-b, seamY, 0.051], feed), [eye[0] * 0.63, 1.024, z + 0.024], eye])
+    } else {
+      const lock = smooth((p - 1.912) / 0.074)
+      const loop: Point[] = [path[4]]
+      for (let j = 0; j <= 24; j++) {
+        const theta = (pi * j) / 12
+        loop.push([
+          path[4][0] - 0.009 - (0.002 * j) / 24,
+          path[4][1] + (0.019 - 0.014 * lock) * Math.sin(theta),
+          v + (0.019 - 0.014 * lock) * (1 - Math.cos(theta)),
+        ])
+      }
+      line([
+        ...loop,
+        [(eye[0] - b) * 0.5, Math.max(0.953, (seamY + y) / 2 - 0.028), z + 0.027],
+        eye,
       ])
     }
-    m.stroke(loop, 0.025, gold)
-    m.rod(-d, 1.112, z, -d - 0.086, 1.081, z + 0.069, 0.022, gold)
   }
-  if (p === 2) m.mark('Secured ends', -d, 1.1, z)
-  else if (p === 0) m.mark('Cloth edges', -edge(0), 1.06, 0)
-  else if (f > 0.74) m.mark('Pulling tight', 0, 1.081 + 0.242 * (1 - pull), z)
-  else
-    m.mark(
-      f < 0.23 ? 'Up through cloth' : f > 0.57 ? 'Down through cloth' : 'Needle & thread',
-      ...(down > 0.4 ? eye : tip),
-    )
-}
-function cords(m: Model, i: number, p: number) {
-  const a = i === 21 ? 2 - p : p
-  const tight = smooth((a - 1.68) / 0.32)
-  const width = 0.296 - 0.112 * tight
-  const radius = 0.077 - 0.023 * tight
-  const spread = 0.171 - 0.06 * tight
-  m.shape('round', 0, 0.926, 0, 2.09, 0.018, 1.12, '#dabd8d', 'linen')
-  for (const k of [-1, 1]) {
-    const c = k === 1 ? blue : red
-    const points: Point[] = [
-      [k * 0.99, 0.978, 0.32 - 0.134 * tight],
-      [k * 0.59, 0.983, 0.26 - 0.126 * tight],
-    ]
-    // Each half turn winds around the horizontal axis through the pair.
-    // Reverse the winding on the return so the two bights interlock.
-    let side = k,
-      lift = 0
-    for (let pass = 0; pass <= 1; pass++) {
-      const direction = pass ? -1 : 1
-      const f = smooth((a - pass) / (pass ? 0.72 : 0.8))
-      for (let j = 0; j <= 24; j++) {
-        const t = (j / 24) * f,
-          angle = 2 * pi * t
-        points.push([
-          k * direction * width * (1 - 2 * t),
-          1.046 - k * direction * radius * Math.sin(angle),
-          direction * spread + k * radius * Math.cos(angle),
-        ])
-        if (!f) break
-      }
-      side = k * direction * Math.cos(pi * f)
-      lift = (0.162 - 0.076 * k * direction) * Math.sin(pi * f)
-      if (f < 1) break
-      if (!pass) {
-        const bend = smooth((a - 0.8) / 0.2)
-        if (bend > 0)
-          for (let n = 1; n <= 10; n++) {
-            const angle = (pi * bend * n) / 10
-            points.push([
-              -k * (width + 0.081 * Math.sin(angle)),
-              1.046,
-              k * radius + spread * Math.cos(angle),
-            ])
-          }
-        if (bend < 1) break
-      }
-    }
-    const tail = 0.71 + tight * 0.097
-    points.push(
-      [0.465 * side, 1.008 + lift, -0.295 + tight * 0.087],
-      [tail * side, 0.979 + lift, -0.405 + tight * 0.142],
-    )
-    const spline = new CatmullRomCurve3(points.map((point) => new Vector3(...point)))
-    // Place the lighter ply by distance along the rope so it follows the bends.
-    const samples = m.detail ? 176 : 72
-    const path = spline.getSpacedPoints(samples)
-    m.stroke(
-      path.map((v) => v.toArray()),
-      0.079,
-      c,
-      'linen',
-    )
-    if (m.detail) {
-      const frame = spline.computeFrenetFrames(samples, false)
-      const braid = path.map((v, j) => {
-        const angle = (j / samples) * spline.getLength() * 52
-        return v
-          .clone()
-          .addScaledVector(frame.normals[j], 0.037 * Math.sin(angle))
-          .addScaledVector(frame.binormals[j], 0.037 * Math.cos(angle))
-          .toArray()
-      })
-      m.stroke(braid, 0.017, k === 1 ? '#67badd' : '#ff9264')
-    }
-    const [x, y, z] = points[points.length - 1]
-    for (let j = 0; j < 8; j++)
-      m.rod(
-        x,
-        y,
-        z,
-        x + 0.058 * side + 0.031 * Math.cos(j),
-        y - 0.017 + noise(j) * 0.031,
-        z - 0.047 * noise(j + 5),
-        0.016,
-        c,
-      )
-  }
-  m.mark(
-    a === 2
-      ? 'Tightened knot'
-      : a === 0
-        ? 'Separate cords'
-        : i === 21
-          ? a > 1
-            ? 'Loosen the knot'
-            : 'Ends coming apart'
-          : a > 1
-            ? 'Second turn'
-            : 'First crossing',
-    a === 0 ? -0.31 : 0,
-    1.026,
-    a > 1 ? -0.08 : 0.069,
-  )
+  turn(-0.051, a, 0.79, 0.99)
+  if (p >= 1.22) turn(0.051, b, 1.76, 1.912)
+  if (p === 0) m.mark('Folded edges', 0, top, 0)
+  else if (p === 2) m.mark('Secured stitches', 0, top, 0.051)
+  else if (p > 1.91) m.mark('Tying off', -b, seamY, 0.051)
+  else if (p >= 0.88 && p < 1.24) m.mark('First stitch', 0, top, -0.051)
+  else if (x > 0.11) m.mark('Drawing edges together', 0, top, z)
+  else m.mark(x < -0.072 ? 'Threaded needle' : 'Needle through both folds', x + 0.044, y, z)
 }
 // The same locks leave the wash, pass under the comb and enter the dye bath.
 // Store the curl and the drawn-out shape in the same local coordinates so a
@@ -554,9 +578,11 @@ function fleece(
     const height = 0.171 * (noise(j + 13) - 0.5)
     const y = h + height * (1 - 0.26 * opened) - 0.031 * opened
     const color = tint(j, a, x, y, z)
+      .clone()
+      .multiplyScalar(0.84 + height + 0.07 * noise(j + 41))
     const width = 0.187 + 0.087 * opened
     m.shape(
-      'tuft',
+      'woolLock',
       x,
       y,
       z,
@@ -570,28 +596,33 @@ function fleece(
     )
     // Surface locks show the direction of the fibers, with some crimp left even after combing.
     if (height < -0.015) continue
-    const strands = m.detail ? 4 : 2
+    const strands = m.detail ? 7 : 2
     for (let k = 0; k < strands; k++) {
       const line: Point[] = []
       const phase = j * 1.83 + k * 1.7,
-        lane = (k - (strands - 1) / 2) * 0.021
+        lane = (k - (strands - 1) / 2) * 0.014
       for (let n = 0; n <= 20; n++) {
         const t = n / 20 - 0.5,
-          angle = phase + t * pi * 2.48
-        const dx = 0.058 * Math.cos(angle) + lane * 0.7
-        const dz = 0.052 * Math.sin(angle) + lane * 0.4
+          angle = phase + t * (13 + 6 * noise(j))
+        const wave = 0.013 * Math.sin(angle) + 0.006 * Math.sin(2.37 * angle)
+        const across = t * (0.182 + 0.035 * noise(j + k)) + 0.015 * Math.cos(angle)
+        const twist = Math.sin(a)
+        const dx = across * Math.cos(twist) + (lane + wave) * Math.sin(twist)
+        const dz = -across * Math.sin(twist) + (lane + wave) * Math.cos(twist)
         const length = 0.235 + 0.04 * noise(j + k)
         line.push([
           x + dx * (1 - opened) + t * length * opened,
           y +
-            0.065 +
-            0.012 * Math.cos(phase + t * 9) * (1 - 0.7 * opened) -
-            t * t * (0.077 + 0.099 * opened),
-          z + dz * (1 - opened) + (lane + 0.005 * Math.sin(t * 10 + phase)) * opened,
+            0.069 +
+            0.009 * Math.cos(angle) +
+            0.008 * Math.sin(phase + t * 9) * (1 - opened) -
+            t * t * (0.135 + 0.038 * opened) -
+            lane * lane * 4,
+          z + dz * (1 - opened) + (lane + 0.28 * wave) * opened,
         ])
       }
       const shade = color.clone().multiplyScalar(k % 3 === 0 ? 0.68 : 1.11)
-      m.stroke(line, 0.009, '#' + shade.getHexString(), 'linen')
+      m.stroke(line, m.detail ? 0.0055 : 0.009, '#' + shade.getHexString(), 'linen')
     }
   }
 }
@@ -618,13 +649,24 @@ function combWool(m: Model, p: number) {
     () => clean,
   )
 
-  m.shape('round', x, base, 0, 0.103, 0.087, 0.821, walnut, 'wood')
+  m.shape('combBack', x, base, 0, 1, 1, 1, walnut, 'wood', 0, pi / 2)
+  m.shape('combHandle', x, base, 0, 1, 1, 1, oak, 'wood', 0, pi / 2)
   for (let j = -8; j <= 8; j++) {
-    m.rod(x, base - 0.027, j * 0.047, x, base - 0.382, j * 0.047, 0.024, '#e1e8ec', 'steel', 'twig')
-    m.oval(x, base + 0.043, j * 0.047, 0.022, 0.011, 0.022, brass)
+    m.shape('combTooth', x, base, j * 0.047, 1, 1, 1, '#d2e3ed', 'steel')
   }
-  m.rod(x, base, 0, x, base + 0.14, 0, 0.082, oak, 'wood')
-  m.rod(x, base + 0.14, -0.147, x, base + 0.14, 0.147, 0.095, walnut, 'wood', 'grip')
+  for (const side of [-1, 1]) {
+    m.rod(
+      x - 0.059,
+      base + 0.011,
+      side * 0.21,
+      x + 0.059,
+      base + 0.011,
+      side * 0.21,
+      0.028,
+      brass,
+      'brass',
+    )
+  }
   if (p === 0) m.mark('Washed wool', 0, 1.239, 0.07)
   else if (p === 2) m.mark('Combed wool', 0.16, 1.19, 0.064)
   else if (t >= 0.87) m.mark('Straightened locks', direction * 0.23, 1.18, 0.07)
@@ -658,13 +700,19 @@ export function textile(m: Model, i: number, p: number) {
           z - k * dy * Math.sin(angle),
         ]
         m.rod(...point(-0.153, -gap), x, y, z, 0.035, '#7b8996', 'steel')
-        m.rod(x, y, z, ...point(0.156, gap), 0.052, '#e0ecf4', 'steel', 'twig')
-        const loop: Point[] = []
-        for (let j = 0; j <= 28; j++) {
-          const a = (j * pi) / 14
-          loop.push(point(-0.204 + 0.077 * Math.cos(a), -0.052 - 0.69 * gap + 0.05 * Math.sin(a)))
-        }
-        m.stroke(loop, 0.029, '#912f1e', 'glaze')
+        m.rod(x, y, z, ...point(0.156, gap), 0.06, '#d9e7ed', 'steel', 'shearJaw')
+        m.shape(
+          'shearLoop',
+          ...point(-0.204, -0.052 - 0.69 * gap),
+          1,
+          1,
+          1,
+          '#9a3122',
+          'glaze',
+          0,
+          0,
+          -angle,
+        )
       }
       m.oval(x, y + 0.02, z + 0.021, 0.064, 0.063, 0.064, brass)
     }
@@ -703,12 +751,46 @@ export function textile(m: Model, i: number, p: number) {
       gold,
       'brass',
     )
-    m.shape('hoop', x, 1.749, 0, 0.122, 0.118, 0.51, brass, 'brass')
+    m.shape('spindleEye', x, 1.749, 0, 0.034, 0.14, 0.137, brass, 'brass', 0, pi / 2)
     const colors = ['#62d9fc', '#137fb5', '#a7eeff', '#0c5898']
+    // A short distaff holds the unspun supply at the same height as the spindle eye.
+    m.shape('whorl', -0.827, 0.959, -0.067, 0.38, 0.084, 0.38, walnut, 'wood')
+    m.rod(-0.827, 0.984, -0.067, -0.827, 1.449, -0.067, 0.063, oak, 'wood', 'spindle')
+    for (const side of [-1, 1]) {
+      m.curve(
+        [
+          [-0.827, 1.371, -0.067],
+          [-0.827 + side * 0.087, 1.492, -0.054],
+          [-0.827 + side * 0.118, 1.637, -0.063],
+        ],
+        0.032,
+        oak,
+        'wood',
+      )
+    }
+    // The dyed locks taper into the loose ends of the fan.
+    for (let j = 0; j < 48; j++) {
+      const a = j * 2.4
+      const r = Math.sqrt(j / 48)
+      const spread = 0.264 * r * Math.sin(a)
+      m.shape(
+        'woolLock',
+        -0.841 + 0.078 * wound + 0.111 * r * Math.cos(a),
+        1.73 + spread,
+        -0.062 + 0.095 * (noise(j + 42) - 0.5),
+        0.243 - 0.081 * wound,
+        0.134 + 0.051 * noise(j),
+        0.167,
+        ['#1184bc', '#248fc4', '#197bb4', '#3299c5'][j % 4],
+        'linen',
+        -0.72 * spread + 0.32 * Math.sin(3 * a),
+        0.44 * Math.sin(j * 0.713),
+      )
+    }
     // The twist travels from the spindle toward the loose supply of wool.
     for (let j = 0; j < 16; j++) {
       const line: Point[] = []
-      const start = -0.86 + 0.11 * noise(j) + 0.255 * wound
+      const start = -0.86 + 0.11 * noise(j) + 0.078 * wound
       const offset = (j - 7.5) / 15
       const samples = m.detail ? 96 : 48
       for (let n = 0; n <= samples; n++) {
@@ -733,17 +815,11 @@ export function textile(m: Model, i: number, p: number) {
       const angle = turn - u * 18 * pi
       coil.push([x - 0.071 * Math.cos(angle), 1.16 + 0.423 * u, -0.071 * Math.sin(angle)])
     }
-    if (wound > 0) {
-      m.stroke(coil, 0.051, blue)
-      m.stroke(
-        coil.map(([a, b, c]) => [a, b + 0.017, c]),
-        0.024,
-        '#6fd6f3',
-      )
-    }
+    if (wound > 0) yarn(m, coil, 0.051, '#269ed3')
     if (feed > 0) {
       const contact = 1.16 + 0.423 * wound
-      m.curve(
+      curvedYarn(
+        m,
         [
           [x, 1.743, 0],
           [x - 0.079 * feed, 1.743 - 0.082 * feed, 0.014],
@@ -752,21 +828,6 @@ export function textile(m: Model, i: number, p: number) {
         0.042,
         blue,
       )
-    }
-    // A light ply continues down from the spindle eye into the coil.
-    if (feed > 0 && m.detail) {
-      const lead: Point[] = []
-      const drop = (0.583 - 0.423 * wound) * feed
-      for (let n = 0; n <= 48; n++) {
-        const t = n / 48,
-          phase = turn + 21 * pi * t * drop
-        lead.push([
-          x - feed * 0.071 * (1 - (1 - t) ** 6) + 0.017 * Math.cos(phase),
-          1.743 - drop * t,
-          0.017 * Math.sin(phase) + 0.011,
-        ])
-      }
-      m.stroke(lead, 0.012, '#99e9ff')
     }
     if (wound > 0.05) m.mark('Wound yarn', x, 1.16 + 0.36 * wound, 0.07)
     else if (twist > 0.92) m.mark('One twisted thread', 0.04, 1.735, 0.03)
@@ -780,7 +841,8 @@ export function textile(m: Model, i: number, p: number) {
   m.shape('barrel', 0, 1.103, 0, 1.156, 0.364, 1.156, oak, 'wood')
   for (let j = 0; j < 28; j++) {
     const a = (j * pi) / 14
-    m.beam(
+    m.shape(
+      'stave',
       0.552 * Math.sin(a),
       1.119,
       0.552 * Math.cos(a),
@@ -788,6 +850,7 @@ export function textile(m: Model, i: number, p: number) {
       0.405,
       0.048,
       j % 2 ? oak : '#cb8853',
+      'wood',
       0,
       a,
     )
@@ -795,7 +858,9 @@ export function textile(m: Model, i: number, p: number) {
   for (const y of [1.01, 1.251]) m.shape('ring', 0, y, 0, 1.186, 0.039, 1.186, '#4c4440', 'steel')
   // During washing, the flecks leave the wool and cloud the bath.
   const wash = smooth((p - 0.68) * 1.4)
-  const bath = dye ? liquid : '#' + new Color(liquid).lerp(new Color('#8b7454'), wash).getHexString()
+  const bath = dye
+    ? liquid
+    : '#' + new Color(liquid).lerp(new Color('#8b7454'), wash).getHexString()
   m.shape('disk', 0, 1.28, 0, 1.081, 0.031, 1.081, bath, 'glaze')
   const dip = smooth(p / 0.86)
   const soak = smooth((p - 0.5) / 0.32) * (1 - smooth((p - 1.15) / 0.29))
@@ -807,7 +872,18 @@ export function textile(m: Model, i: number, p: number) {
     m.rod(x, h - 0.091, 0.268, x, h - 0.091, -0.261, 0.048, oak, 'wood')
     m.rod(x, h - 0.091, -0.261, x + 0.189, h + 0.319, -0.315, 0.049, oak, 'wood')
   }
-  m.rod(shift + 0.003, h + 0.319, -0.315, shift + 0.375, h + 0.319, -0.315, 0.065, walnut, 'wood')
+  m.rod(
+    shift + 0.003,
+    h + 0.319,
+    -0.315,
+    shift + 0.375,
+    h + 0.319,
+    -0.315,
+    0.08,
+    walnut,
+    'wood',
+    'heddlePull',
+  )
   const ripple = smooth((p - 0.41) * 3) * (1 - smooth((p - 1.54) * 3))
   if (!dye)
     for (let n = 0; n < 54; n++) {
@@ -815,7 +891,15 @@ export function textile(m: Model, i: number, p: number) {
       if (!f || f === 1) continue
       const a = n * 2.4,
         r = 0.18 + 0.32 * f
-      m.oval(r * Math.sin(a), 1.3, r * Math.cos(a), 0.044 * (1 - f), 0.015, 0.042 * (1 - f), '#826247')
+      m.oval(
+        r * Math.sin(a),
+        1.3,
+        r * Math.cos(a),
+        0.044 * (1 - f),
+        0.015,
+        0.042 * (1 - f),
+        '#826247',
+      )
     }
   fleece(
     m,

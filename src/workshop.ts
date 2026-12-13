@@ -1,9 +1,11 @@
+import { hand, motion } from './actions'
 import { crop, bread } from './grain'
 import { textile } from './fibers'
 import * as T from 'three'
 import { Model, noise, type Point } from './model'
 import { animal, clamp } from './actors'
 import { lessons } from './lessons'
+import { Playback } from './playback'
 import { solid } from './world'
 const dark = '#65402a',
   wood = '#b47441',
@@ -13,114 +15,215 @@ const dark = '#65402a',
   ink = '#241b1c',
   grey = '#868079'
 const PI = Math.PI
-function table(m: Model) {
+function table(m: Model, drop = 0) {
   for (const x of [-0.84, 0.84])
     for (const z of [-0.49, 0.49]) {
-      m.shape('post', x, 0.435, z, 0.144, 0.87, 0.144, dark, 'wood')
-      m.rod(x, 0.43, z, 0.5 * x, 0.85, z, 0.091, wood, 'wood', 'board')
+      m.shape('post', x, (0.87 - drop) / 2, z, 0.144, 0.87 - drop, 0.144, dark, 'wood')
+      m.rod(x, 0.43 - drop / 2, z, 0.5 * x, 0.85 - drop, z, 0.091, wood, 'wood', 'board')
     }
-  for (const z of [-0.49, 0.49]) m.beam(0, 0.767, z, 2, 0.14, 0.079, wood)
-  for (let j = -2; j <= 2; j++) m.beam(0, 0.864, j * 0.264, 2.18, 0.105, 0.261, oak)
+  for (const z of [-0.49, 0.49]) m.beam(0, 0.767 - drop, z, 2, 0.14, 0.079, wood)
+  for (let j = -2; j <= 2; j++) m.beam(0, 0.864 - drop, j * 0.264, 2.18, 0.105, 0.261, oak)
+}
+function pen(m: Model, p: number, time: number) {
+  animal(m, true, 0, 0, 0, 0.42 * (1 - Math.cos(time * 3)))
+  // Slide parallel to the fence. A fixed half-panel leaves one opening on the right.
+  for (const k of [-1, 1]) {
+    for (const z of [-0.82, 0.82]) {
+      m.shape('post', k * 1.21, 0.778, z, 0.13, 1.556, 0.13, wood, 'wood')
+      m.shape('finial', k * 1.21, 1.601, z, 0.154, 0.108, 0.154, oak, 'wood')
+    }
+    for (const h of [0.185, 0.607, 1.026, 1.448]) m.beam(k * 1.21, h, 0, 0.077, 0.075, 1.68, oak)
+  }
+  m.beam(-0.024, 0.794, 0.82, 0.084, 1.43, 0.074, dark)
+  for (const h of [0.185, 0.607, 1.026, 1.448]) {
+    m.beam(0, h, -0.82, 2.44, 0.08, 0.068, wood)
+    m.beam(-0.617, h, 0.82, 1.192, 0.076, 0.062, wood)
+  }
+  const [x, y, z] = motion('slidingGate', p)
+  m.shape('slidingGate', x, y, z, 1, 1, 1, oak, 'wood')
+  for (const h of [0.596, 1.023]) m.beam(x, h, z, 1.031, 0.057, 0.053, wood)
+  m.rod(x - 0.508, 0.204, z + 0.041, x + 0.509, 1.42, z + 0.041, 0.067, wood, 'wood', 'board')
+  m.beam(0, 0.056, z, 2.47, 0.055, 0.121, dark)
+  for (const k of [-1, 1]) {
+    m.rod(
+      x + 0.406 * k,
+      0.11,
+      z - 0.035,
+      x + 0.406 * k,
+      0.11,
+      z + 0.042,
+      0.119,
+      grey,
+      'steel',
+      'disk',
+    )
+    m.oval(x + 0.526 * k, 1.44, z + 0.033, 0.04, 0.04, 0.029, gold)
+  }
+  const leading = x + 0.568
+  const gap = 1.137 - leading,
+    route = leading + gap * 0.5
+  const size = clamp(gap / 0.46)
+  if (size > 0.01) {
+    for (let j = 0; j < 5; j++)
+      for (const k of [-1, 1])
+        m.shape(
+          'seed',
+          route + size * (k * 0.04 + (j % 2 ? 0.051 : -0.051)),
+          0.025,
+          0.381 + j * 0.218,
+          0.078 * size,
+          0.141 * size,
+          0.035,
+          '#ffcf5e',
+          'light',
+          0,
+          0.24 * k,
+          PI / 2,
+        )
+    for (const k of [-1, 1])
+      m.rod(
+        route,
+        0.026,
+        1.455,
+        route + k * 0.167 * size,
+        0.026,
+        1.311,
+        0.04 * size,
+        '#ffcf5e',
+        'light',
+      )
+  }
+  const pull = x + 0.425
+  for (const dx of [-0.119, 0.119])
+    m.rod(pull + dx, 1.045, z, pull + dx, 1.045, z + 0.142, 0.045, grey, 'steel')
+  m.rod(
+    pull - 0.135,
+    1.045,
+    z + 0.142,
+    pull + 0.135,
+    1.045,
+    z + 0.142,
+    0.078,
+    gold,
+    'brass',
+    'grip',
+  )
+  const release = 1 - easeAction(p / 0.15) + easeAction((p - 1.78) / 0.22)
+  hand(m, [pull, 1.045 + release * 0.082, z + 0.142 + 0.256 * release], 1, PI, 'grip')
+  if (gap > 0.01) m.mark('Way out', route, 0.06, 1.197)
+  else m.mark('Exit closed', leading, 1.32, z)
+}
+
+function slaughter(m: Model, p: number, time: number) {
+  // Keep the animal alert through preparation. Its eyes and breathing change
+  // together, after the worker acts. The final pose matches the next lesson.
+  const lower = easeAction((p - 0.14) / 0.78)
+  const still = easeAction((p - 1.47) / 0.48)
+  const live = still < 0.65
+  const phase = (time * 0.68) % 1
+  const breath = live ? (1 - Math.cos(2 * PI * phase)) * 0.5 * (1 - still) : 0
+  animal(m, true, lower + still, 0, 0, breath)
+  if (live && phase > 0.5) {
+    const u = 2 * phase - 1
+    const x = 0.96 + lower * 0.168 + still * 0.05 + u * 0.14
+    const y = 1.42 - lower * 0.87 - still * 0.29
+    for (const k of [-1, 1])
+      m.curve(
+        [
+          [x, y, 0.06],
+          [x + 0.09, y + k * 0.035, 0.065],
+          [x + 0.17, y + k * 0.066 + 0.035, 0.07],
+        ],
+        0.018 * Math.sin(PI * u) * (1 - still),
+        '#b7efef',
+      )
+  }
+  const [x, y, z] = motion('workShirt', p)
+  const cloth = '#215571',
+    skin = '#d89162',
+    hair = '#49312a'
+  const reach = easeAction((p - 1) / 0.34) * (1 - easeAction((p - 1.59) / 0.39))
+  const lean = 0.044 * reach
+  for (const k of [-1, 1]) {
+    const u = x + 0.126 * k
+    const knee: Point = [u + 0.073 * lower, 0.51 - 0.389 * lower, z + 0.123 * lower]
+    const foot: Point = [u, 0.089, z - 0.301 * lower]
+    m.rod(u, y - 0.257, z, ...knee, 0.196, '#38434a', 'matte', 'linenSleeve')
+    m.oval(...knee, 0.184, 0.185, 0.184, '#38434a')
+    m.rod(...knee, ...foot, 0.167, '#38434a')
+    m.oval(...foot, 0.163, 0.163, 0.276, dark)
+  }
+  m.shape('workShirt', x, y, z, 1, 1, 1, cloth, 'cloth', -0.133, 0.29)
+  m.shape(
+    'round',
+    x + 0.046,
+    y - 0.052,
+    z + 0.132,
+    0.335,
+    0.559,
+    0.04,
+    '#ead9b9',
+    'linen',
+    -0.133,
+    0.29,
+  )
+  for (const k of [-1, 1])
+    m.rod(
+      x + 0.046 + 0.093 * k,
+      y + 0.199,
+      z + 0.13,
+      x + 0.027 + 0.13 * k,
+      y + 0.257,
+      z - 0.036,
+      0.032,
+      cream,
+      'linen',
+    )
+  const hx = x + 0.061 + lean,
+    hy = y + 0.459 - lean,
+    hz = z + 0.061
+  m.rod(x + 0.023, y + 0.24, z, hx, hy, hz, 0.157, skin)
+  m.oval(hx, hy, hz, 0.321, 0.389, 0.323, skin)
+  m.oval(hx - 0.028, hy + 0.079, hz - 0.048, 0.347, 0.302, 0.309, hair)
+  m.oval(hx - 0.036, hy + 0.198, hz - 0.052, 0.279, 0.128, 0.263, '#183047', -0.23, 0.2, 0.19)
+  m.oval(hx + 0.066, hy - 0.112, hz + 0.055, 0.264, 0.237, 0.219, hair, -0.16)
+  m.oval(hx + 0.117, hy - 0.069, hz + 0.11, 0.159, 0.109, 0.115, skin)
+  m.oval(hx + 0.124, hy - 0.036, hz + 0.12, 0.058, 0.081, 0.069, skin)
+  for (const k of [-1, 1]) {
+    const a = 0.78 + k * 0.435
+    m.oval(hx + 0.155 * Math.sin(a), hy + 0.014, hz + 0.155 * Math.cos(a), 0.02, 0.028, 0.022, ink)
+    m.oval(hx - 0.123 * k, hy - 0.013, hz + 0.098 * k, 0.061, 0.094, 0.056, skin)
+  }
+  // Keep the action in silhouette against the intact hide.
+  const left: Point = [x - 0.194, y + 0.21, z + 0.054]
+  const elbow: Point = [x - 0.394, y - 0.063, z + 0.087]
+  m.rod(...left, ...elbow, 0.151, cloth, 'cloth', 'linenSleeve')
+  m.rod(...elbow, -0.168, 0.995 - 0.412 * lower, -0.114, 0.127, cloth, 'cloth', 'linenSleeve')
+  m.oval(-0.159, 1.059 - 0.412 * lower, -0.095, 0.166, 0.101, 0.158, skin)
+  const shoulder: Point = [x + 0.22, y + 0.174, z - 0.044]
+  const joint: Point = [0.542 + lean, y + 0.071 - 0.064 * reach, z + 0.212]
+  m.rod(...shoulder, ...joint, 0.158, cloth, 'cloth', 'linenSleeve')
+  m.oval(...joint, 0.144, 0.148, 0.148, cloth)
+  const withdraw = easeAction((p - 1.68) / 0.32)
+  const grip: Point = [
+    1.115 - 0.122 * lower - 0.153 * reach + 0.094 * withdraw,
+    y + 0.139 - 0.025 * lower - 0.272 * reach - 0.204 * withdraw,
+    -0.072 + 0.282 * reach - 0.1 * withdraw,
+  ]
+  const [u, h, v] = grip
+  m.rod(u - 0.114, h, v, u + 0.156, h, v, 0.079, dark, 'wood', 'grip')
+  m.shape('round', u - 0.241, h + 0.009, v, 0.279, 0.066, 0.018, '#e0ebed', 'steel')
+  m.rod(u - 0.112, h, v, u - 0.091, h, v, 0.077, gold, 'brass')
+  hand(m, grip, 1, 0, 'grip', cloth, joint)
+  if (!live) m.mark('After slaughter', 0.22, 0.53, 0.234)
+  else if (p > 1) m.mark('Slaughter', u - 0.128, h, v)
+  else m.mark('Living deer', 0.18, 1.01 - 0.58 * lower + breath * 0.05, 0.269)
 }
 function hides(m: Model, i: number, p: number, time: number) {
   const f = clamp(p),
     s = clamp(p - 1)
-  if (i === 24) {
-    animal(m, true)
-    const angle = 1.39 * (1 - clamp(p / 1.78)),
-      gate = (u: number, h: number): Point => [
-        -1.195 + Math.cos(angle) * u,
-        h,
-        0.82 + Math.sin(angle) * u,
-      ]
-    for (const k of [-1, 1]) {
-      for (const z of [-0.82, 0.82]) {
-        m.shape('post', k * 1.21, 0.778, z, 0.13, 1.556, 0.13, wood, 'wood')
-        m.shape('peak', k * 1.21, 1.601, z, 0.154, 0.108, 0.154, oak, 'wood')
-      }
-      m.rod(
-        ...gate(1.185 + k * 1.095, 0.104),
-        ...gate(1.185 + k * 1.095, 1.475),
-        0.079,
-        dark,
-        'wood',
-        'board',
-      )
-      m.shape('pole', -1.19, 0.815 + 0.478 * k, 0.827, 0.165, 0.161, 0.165, grey, 'steel')
-    }
-    m.rod(...gate(0.119, 0.17), ...gate(2.268, 1.361), 0.083, wood, 'wood', 'board')
-    for (let j = 0; j < 4; j++) {
-      const h = 0.19 + j * 0.407
-      for (const k of [-1, 1]) m.beam(k * 1.21, h, 0, 0.068, 0.078, 1.67, oak)
-      m.beam(0, h, -0.82, 2.44, 0.078, 0.068, wood)
-      m.beam(...gate(1.19, h), 2.38, 0.064, 0.065, oak, 0, -angle)
-      for (const u of [0.097, 2.277]) m.oval(...gate(u, h + 0.032), 0.046, 0.044, 0.045, grey)
-    }
-    const lock = clamp((p - 1.78) / 0.22)
-    const bolt = (u: number): Point => {
-      const [x, y, z] = gate(u, 1.233)
-      return [x - 0.152 * Math.sin(angle), y, z + 0.152 * Math.cos(angle)]
-    }
-    m.rod(...bolt(2.06 + lock * 0.22), ...bolt(2.33 + lock * 0.22), 0.104, gold, 'brass')
-    m.rod(...gate(2.3, 1.233), ...bolt(2.3), 0.135, grey, 'steel')
-    m.rod(...gate(2.24, 1.09), ...gate(2.24, 1.37), 0.105, dark, 'wood')
-    m.rod(...gate(2.31, 0.13), ...gate(2.31, 1.49), 0.09, gold, 'brass')
-
-    // The hoofprints follow the remaining gap, with an arrow outside the pen.
-    const gap = 1.21 - gate(2.38, 0)[0]
-    const route = 1.21 - Math.min(0.66, gap / 2)
-    const size = clamp(gap / 0.56)
-    if (size > 0.1) {
-      for (let j = 0; j < 5; j++)
-        for (const k of [-1, 1])
-          m.shape(
-            'seed',
-            route + size * (k * 0.046 + (j % 2 ? 0.065 : -0.065)),
-            0.027,
-            0.39 + j * 0.25,
-            0.087 * size,
-            0.17 * size,
-            0.039,
-            '#ffcf5e',
-            'light',
-            0,
-            0.24 * k,
-            PI / 2,
-          )
-      for (const k of [-1, 1])
-        m.rod(route, 0.027, 1.76, route + k * 0.18 * size, 0.027, 1.56, 0.056 * size, '#ffcf5e', 'light')
-    }
-    // A receiver on the fixed post visibly catches the sliding bolt.
-    m.shape('round', 1.21, 1.233, 0.926, 0.203, 0.195, 0.088, dark, 'wood')
-    m.shape('round', 1.21, 1.233, 0.979, 0.126, 0.108, 0.041, grey, 'steel')
-    if (p < 1.78) m.mark('Way out', route, 0.11, 0.92)
-    else m.mark(p >= 2 ? 'Latched gate' : 'Closed gate', ...gate(2.26, 1.244))
-    return
-  }
-  if (i === 25) {
-    const alive = p < 1.65
-    const phase = (time * 0.68) % 1
-    const breath = alive ? (1 - Math.cos(2 * PI * phase)) / 2 : 0
-    animal(m, true, p, 0, 0, breath)
-    // A pair of breath wisps fades on each exhalation.
-    if (alive && phase > 0.5) {
-      const exhale = 2 * phase - 1
-      const x = 0.96 + f * 0.168 + s * 0.05 + exhale * 0.14
-      const y = 1.42 - f * 0.87 - s * 0.29
-      for (const k of [-1, 1])
-        m.curve(
-          [
-            [x, y, 0.06],
-            [x + 0.09, y + k * 0.035, 0.065],
-            [x + 0.17, y + k * 0.066 + 0.035, 0.07],
-          ],
-          0.021 * Math.sin(PI * exhale),
-          '#b7efef',
-        )
-    }
-    m.mark(alive ? 'Breathing' : 'Breathing has stopped', 0.18, 1.01 - 0.58 * f + breath * 0.05, 0.269)
-    return
-  }
+  if (i === 24) return pen(m, p, time)
+  if (i === 25) return slaughter(m, p, time)
   if (i === 26) {
     animal(m, true, 2, 0, p)
     if (!p) m.mark('Attached hide', -0.15, 0.52, 0.21)
@@ -128,25 +231,32 @@ function hides(m: Model, i: number, p: number, time: number) {
   }
 
   m.shape('round', 0, 0.924, 0, 2.11, 0.014, 1.255, '#183f47')
-  const leather = '#a45a35'
+  const leather = '#d6884c'
   const edge = (v: number) => 0.8 + 0.096 * Math.cos(v * PI * 4) - 0.051 * Math.cos(v * PI * 8)
   const cut = i === 30 ? clamp(s / 0.77) : 0
   const off = i === 30 ? 0.19 * clamp((s - 0.77) / 0.23) : 0
   const line = 0.258
   const depth = 0.536
-  const raw = new T.Color('#e6b483'),
+  const raw = new T.Color('#ffd59e'),
     treated = new T.Color(leather),
     underskin = new T.Color('#e7b67f')
   const pieces = i === 30 ? 2 : 1
   for (let j = 0; j < pieces; j++) {
-    m.sheet('leather' + j, 'linen', (u, v, h, tint) => {
+    m.sheet('leather' + j, 'leather', (u, v, h, tint) => {
       // Separate only the portion behind the moving wheel.
       const gap = off + 0.063 * clamp(5 * (cut - v)) * (1 - off / 0.19)
-      const x = i === 30 ? (j === 0 ? -0.818 + 1.076 * u : line + gap + 0.56 * u) : (2 * u - 1) * edge(v)
+      const x =
+        i === 30 ? (j === 0 ? -0.818 + 1.076 * u : line + gap + 0.56 * u) : (2 * u - 1) * edge(v)
       const rough = i === 27 ? 1 - s : i === 28 ? 1 - clamp((p * 0.95 - x - 0.74) * 7) : 0
       const wrinkle = 0.006 * Math.sin(27 * x + 8 * v) * Math.sin(27 * v + 8 * x) * rough
       tint.copy(treated)
       if (i === 27) tint.lerp(raw, 1 - clamp(s * 1.55 - 0.55 * v))
+      // Darken the grain near the natural edge and lighten the freshly exposed cut.
+      const rim = Math.min(u, 1 - u, v, 1 - v)
+      tint.multiplyScalar(
+        (0.85 + 0.15 * clamp(rim * 31)) *
+          (1 + 0.041 * Math.sin(17 * x + 21 * v) * Math.cos(38 * v)),
+      )
       if (h < 0.5) tint.lerp(underskin, 1 - h * 2)
       return [x, 0.932 + h * (0.058 + wrinkle), (2 * v - 1) * depth]
     })
@@ -160,8 +270,8 @@ function hides(m: Model, i: number, p: number, time: number) {
       const tilt = 0.42 + 1.12 * clamp(p * 4)
       const x = lip + 0.21 * Math.sin(tilt)
       const y = height - 0.21 * Math.cos(tilt)
-      m.shape('bowl', x, y, 0, 0.43, 0.21, 0.43, '#168b99', 'glaze', tilt)
-      m.rod(x, y, -0.04, x + 0.06, y + 0.19, -0.49, 0.081, oak, 'wood')
+      m.shape('grainBowl', x, y, 0, 0.43, 0.21, 0.43, '#168b99', 'glaze', tilt)
+      m.rod(x, y, -0.04, x + 0.06, y + 0.19, -0.49, 0.09, oak, 'wood', 'mixingHandle')
       if (travel < 1) m.oval(lip, height, 0, 0.35, 0.17 * (1 - travel), 0.34, cream, tilt)
     }
     for (let j = 0; j < 540; j++) {
@@ -171,9 +281,9 @@ function hides(m: Model, i: number, p: number, time: number) {
       const remain = 1 - clamp((s * 1.6 - 0.55 * v - 0.24 * noise(j + 600)) / 0.81)
       if (!fall || !remain) continue
       const x = (2 * t - 1) * (0.76 + (edge(v) - 0.8) * fall)
-      const d = (0.034 + 0.038 * noise(j + 95)) * remain
+      const d = (0.023 + 0.034 * noise(j + 95)) * remain
       m.shape(
-        'board',
+        'saltCrystal',
         x,
         0.99 + d / 2 + (0.45 + 0.12 * (1 - t)) * (1 - fall * fall),
         (2 * v - 1) * depth * fall,
@@ -196,27 +306,51 @@ function hides(m: Model, i: number, p: number, time: number) {
     const x = -0.94 + 1.89 * clamp(p / 1.88)
     const lift = clamp((p - 1.88) / 0.12)
     // Gather short tufts into a ridge, then leave the clippings beside the hide.
-    for (let j = 0; j < (m.detail ? 390 : 165); j++) {
-      const v = 0.04 + 0.92 * noise(j + 432)
-      const u = (2 * noise(j) - 1) * (edge(v) - 0.042)
+    // Overlapping locks lie along the hide. Each one starts rolling only
+    // when the scraper meets it, leaving a clear boundary behind the edge.
+    const rows = m.detail ? 32 : 21,
+      cols = m.detail ? 45 : 31
+    for (let j = 0; j < rows * cols; j++) {
+      const v = (Math.floor(j / cols) + 0.2 + 0.6 * noise(j + 432)) / rows
+      const u = ((((j % cols) + 0.3 + 0.4 * noise(j)) / cols) * 2 - 1) * (edge(v) - 0.021)
       const z = (2 * v - 1) * depth
-      const swept = clamp((x + 0.042 - u) / 0.06)
-      const pile = clamp((x - 0.82) / 0.13)
-      const X = u + swept * (x - u + 0.026 + 0.076 * noise(j + 10) - pile * 0.035)
-      const y = 0.99 + swept * (0.084 * noise(j + 71) - 0.048 * pile)
-      const shade = j % 3 ? '#45291e' : '#75432b'
-      if (swept < 1) m.oval(u, 0.988, z, 0.085, 0.056 * (1 - swept), 0.068, shade)
-      for (const k of [-1, 1]) {
-        const h = (0.073 + 0.074 * noise(j + 3)) * (1 - 0.86 * swept)
-        m.rod(X, y, z, X + 0.043, y + h, z + k * 0.033, 0.018, shade, 'matte', 'twig')
-      }
+      const swept = easeAction((x + 0.057 - u) / 0.079)
+      const pile = easeAction((x - 0.82) / 0.13)
+      const X = u + swept * (x - u + 0.055 + 0.074 * noise(j + 10) - pile * 0.06)
+      const y = 1.011 + swept * (0.1 * noise(j + 71) - 0.066 * pile)
+      const width = (m.detail ? 0.058 : 0.082) * (1 - 0.5 * swept)
+      const shade = ['#693920', '#864829', '#774022', '#995933'][j % 4]
+      m.shape(
+        'furLock',
+        X,
+        y,
+        z,
+        width,
+        0.098 + 0.024 * noise(j),
+        width,
+        shade,
+        'linen',
+        -0.99 + 0.23 * noise(j + 9) + swept * 2.3,
+        0.18 * Math.sin(12 * v) + 0.2 * noise(j) + swept * (1.4 + noise(j) * 2.5),
+      )
     }
     const y = 0.99 + 0.25 * lift
-    m.shape('round', x - 0.035, y + 0.107, 0, 0.046, 0.23, 1.07, '#b8ccce', 'steel', 0.31)
+    m.shape('scraper', x - 0.035, y + 0.107, 0, 1, 1, 1, '#b8ccce', 'steel', 0, PI / 2, -0.31)
     m.rod(x, y + 0.012, -0.54, x, y + 0.012, 0.54, 0.026, cream)
-    m.rod(x - 0.068, y + 0.21, -0.61, x - 0.068, y + 0.21, 0.61, 0.098, oak, 'wood')
+    m.rod(x - 0.068, y + 0.21, -0.61, x - 0.068, y + 0.21, 0.61, 0.103, oak, 'wood', 'roller')
     for (const k of [-1, 1])
-      m.rod(x - 0.068, y + 0.21, k * 0.401, x - 0.304, y + 0.35, k * 0.401, 0.099, dark, 'wood', 'grip')
+      m.rod(
+        x - 0.068,
+        y + 0.21,
+        k * 0.401,
+        x - 0.304,
+        y + 0.35,
+        k * 0.401,
+        0.099,
+        dark,
+        'wood',
+        'grip',
+      )
     m.mark(
       lift ? 'Smooth surface' : p ? 'Scraping edge' : 'Hair on hide',
       lift ? -0.2 : p ? x : 0,
@@ -247,26 +381,58 @@ function hides(m: Model, i: number, p: number, time: number) {
       }
     }
     if (i === 29 || p <= 1) {
-      m.shape('round', x, 1.022, 0, 0.19, 0.062, 1.21, '#f6c675')
+      m.shape('rule', x, 1.022, 0, 0.19, 0.062, 1.21, '#ebb04e', 'brass')
       m.shape('board', x + 0.085, 1.05, 0, 0.015, 0.014, 1.19, dark)
       for (let j = -15; j <= 15; j++) {
         const l = j % 5 ? 0.049 : 0.118
-        m.rod(x + 0.08 - l, 1.056, j * 0.037, x + 0.08, 1.056, j * 0.037, j % 5 ? 0.009 : 0.016, ink)
+        m.rod(
+          x + 0.08 - l,
+          1.056,
+          j * 0.037,
+          x + 0.08,
+          1.056,
+          j * 0.037,
+          j % 5 ? 0.009 : 0.016,
+          ink,
+        )
       }
       for (const k of [-1, 1]) m.oval(line, 1, k * (depth - 0.023), 0.058, 0.019, 0.047, ink)
     }
     const start = (cut * 2 - 1) * depth
     const end = (marking * 2 - 1) * depth
-    if (end > start) m.rod(line, 0.999, start, line, 0.999, end, 0.027, ink)
+    if (end > start) m.rod(line, 0.999, start, line, 0.999, end, 0.033, ink)
     if (i === 30 && s > 0) {
       if (cut < 1) {
-        m.shape('disk', line, 1.117, z, 0.264, 0.036, 0.264, '#c6d4da', 'steel', PI / 2)
+        m.shape(
+          'cutWheel',
+          line,
+          1.117,
+          z,
+          0.042,
+          0.264,
+          0.264,
+          '#cedada',
+          'steel',
+          0,
+          0,
+          cut * 7.6,
+        )
+        const wheelAngle = cut * 7.6
+        m.oval(
+          line + 0.013,
+          1.117 + 0.079 * Math.cos(wheelAngle),
+          z + 0.079 * Math.sin(wheelAngle),
+          0.016,
+          0.023,
+          0.023,
+          '#576168',
+        )
         m.rod(line, 1.117, z, 0.59, 1.406, z + 0.139, 0.099, dark, 'wood', 'grip')
         m.oval(line + 0.026, 1.117, z, 0.066, 0.089, 0.089, gold)
       }
     } else if (marking && marking < 1) {
       m.rod(0.431, 1.42, z + 0.18, line, 1.001, z, 0.047, ink, 'matte', 'twig')
-      m.rod(0.431, 1.42, z + 0.18, 0.291, 1.084, z + 0.036, 0.075, '#f5bd4e')
+      m.rod(line, 1.001, z, 0.431, 1.42, z + 0.18, 0.078, '#f5bd4e', 'matte', 'stylus')
       m.oval(0.431, 1.42, z + 0.18, 0.085, 0.085, 0.085, ink)
     }
     if (i === 30 && !p) m.mark('Required width', 0.538, 1.016, 0.44)
@@ -293,10 +459,21 @@ function letters(m: Model, i: number, p: number) {
     const x = k * 0.824
     m.beam(x, 0.949, -0.099, 0.22, 0.065, 0.49, dark)
     m.rod(x, 0.97, 0, x, 2.117, 0, 0.078, wood, 'wood')
-    m.shape('disk', x, 1.49, 0, 0.163, 1.023, 0.163, cream, 'linen')
+    m.shape('scrollRoll', x, 1.49, 0, 0.163, 1.023, 0.163, cream, 'linen')
     m.shape('finial', x, 2.121, 0, 0.147, 0.145, 0.147, dark, 'wood')
     for (const j of [-1, 1]) {
-      m.shape('disk', x, 1.49 + j * 0.523, 0, 0.211, 0.041, 0.211, dark, 'wood')
+      m.shape(
+        'scrollEnd',
+        x,
+        1.49 + j * 0.523,
+        0,
+        0.224,
+        0.081,
+        0.224,
+        wood,
+        'wood',
+        j < 0 ? PI : 0,
+      )
       m.shape('disk', x, 1.49 + j * 0.54, 0, 0.212, 0.009, 0.212, gold, 'brass')
       m.shape('board', 0, 1.49 + j * (0.438 + k * 0.014), 0.025, 1.51, 0.006, 0.003, '#ad7a37')
     }
@@ -361,27 +538,13 @@ function letters(m: Model, i: number, p: number) {
       }
   }
   const quill = (x: number, y: number, z: number) => {
-    m.rod(x + 0.067, y + 0.085, z + 0.041, x, y, z, 0.04, ink, 'matte', 'peak')
-    m.rod(x + 0.058, y + 0.074, z + 0.038, x + 0.354, y + 0.449, z + 0.221, 0.029, oak, 'wood', 'twig')
-    for (let j = 0; j < 17; j++) {
-      const u = j / 16,
-        w = 0.079 * Math.sin(u * PI) ** 0.7
-      for (const k of [-1, 1]) {
-        const a = x + 0.129 + 0.21 * u,
-          b = y + 0.164 + 0.268 * u,
-          c = z + 0.082 + 0.13 * u
-        m.rod(
-          a,
-          b,
-          c,
-          a + 0.05 + k * w,
-          b + 0.065 - k * w * 0.79,
-          c + 0.03,
-          0.02,
-          j % 4 ? '#22506a' : '#497e8d',
-        )
-      }
-    }
+    // The shaft runs from the tip of the nib to the feather's rachis.
+    const onPen = (t: number): Point => [x + 0.58 * t, y + 0.735 * t, z + 0.35 * t]
+    m.shape('feather', ...onPen(0.409), 0.173, 0.44, 0.052, '#246078', 'linen', -0.668, 0, 0.357)
+    m.rod(...onPen(0.065), ...onPen(0.628), 0.021, '#edcb8a', 'matte', 'twig')
+    m.shape('nib', ...onPen(0.061), 0.061, 0.122, 0.04, '#b97c35', 'brass', -0.668, 0, 0.357)
+    m.rod(...onPen(0.079), ...onPen(0.114), 0.05, ink, 'glaze', 'gateHinge')
+    m.oval(x, y, z, 0.021, 0.021, 0.021, ink)
   }
   strokes.forEach((path, j) => {
     const phase = clamp((p - timing[j]) / (timing[j + 1] - timing[j]))
@@ -421,7 +584,7 @@ function letters(m: Model, i: number, p: number) {
     if (p < 2) {
       m.shape('round', x, y, z + 0.024, 0.586, 0.129, 0.05, '#54444a', 'cloth')
       m.shape('round', x, y, z + 0.083, 0.583, 0.133, 0.076, oak, 'wood')
-      m.shape('round', x, y, z + 0.148, 0.365, 0.081, 0.093, dark, 'wood')
+      m.shape('eraserHandle', x, y, z + 0.171, 0.412, 0.118, 0.108, dark, 'wood', 0, 0, PI / 2)
       m.mark(p < 1 ? 'Erase the left letter' : 'Erase the right letter', x, y, z + 0.19)
     }
     if (leave) quill(0.112 + 0.66 * (1 - leave), 1.811, 0.048 + 0.21 * (1 - leave))
@@ -497,7 +660,17 @@ function masonry(m: Model, i: number, p: number) {
         )
       }
     }
-    m.shape('ashlar', x, y, z, width - 0.02, 0.364, 0.556, moving ? '#ffbd43' : colors[j % 5], 'linen')
+    m.shape(
+      'brick',
+      x,
+      y,
+      z,
+      width - 0.02,
+      0.364,
+      0.556,
+      moving ? '#ffbd43' : colors[j % 5],
+      'linen',
+    )
     // The cut faces carry the same little pits from pallet to wall.
     if (m.detail)
       for (let k = 0; k < 9; k++) {
@@ -566,7 +739,7 @@ function hearth(m: Model, i: number, p: number, t: number) {
   for (let j = 0; j < 13; j++) {
     const a = (j * PI * 2) / 13
     m.shape(
-      'ashlar',
+      'fieldstone',
       0.746 * Math.sin(a),
       0.117,
       0.746 * Math.cos(a),
@@ -611,7 +784,7 @@ function hearth(m: Model, i: number, p: number, t: number) {
       dz = horizontal ? 0 : 0.514
     const char = damping ? 0.82 + (0.18 * p) / 2 : j === 4 ? 0.52 * fuel : 0.74 * catchFire
     const color = '#' + new T.Color('#ac6333').lerp(new T.Color('#221d20'), char).getHexString()
-    m.rod(x - dx, y, z - dz, x + dx, y, z + dz, 0.182, color, 'bark')
+    m.rod(x - dx, y, z - dz, x + dx, y, z + dz, 0.182, color, 'bark', 'firewood')
     for (const k of [-1, 1]) {
       for (let a = 0; a < 3; a++) {
         const l = 1 + a * 0.004
@@ -799,7 +972,7 @@ function stone(m: Model, p: number) {
   const x = 0.474 + 0.387 * flight,
     z = 0.15 + 0.262 * flight
   const y = top + 0.046 + 0.319 * flight - 0.779 * flight * flight
-  m.shape('pebble', x, y, z, 0.281, 0.214, 0.261, '#b49d80', 'linen', -flight * 4.4, flight * 3)
+  m.shape('stoneChip', x, y, z, 0.281, 0.214, 0.261, '#b49d80', 'linen', -flight * 4.4, flight * 3)
   if (flight > 0)
     for (let j = 0; j < 14; j++) {
       const u = clamp(flight * (1 + noise(j) * 0.4))
@@ -863,7 +1036,16 @@ function stone(m: Model, p: number) {
   for (const u of [-0.211, 0.097]) m.rod(...tool(u, 0), ...tool(u + 0.021, 0), 0.112, gold, 'brass')
   m.shape('mallet', ...tool(0.71, 0), 0.223, 0.306, 0.222, '#494952', 'steel', angle)
   for (const k of [-1, 1])
-    m.shape('round', ...tool(0.71, 0.156 * k), 0.242, 0.056, 0.24, '#b6baba', 'steel', angle)
+    m.shape(
+      'dressingHead',
+      ...tool(0.71, 0.156 * k),
+      0.242,
+      0.056,
+      0.24,
+      '#b6baba',
+      'steel',
+      angle + (k > 0 ? PI : 0),
+    )
   m.oval(
     ...(tool(0.71, 0.006).map((v, j) => (j === 2 ? v + 0.111 : v)) as Point),
     0.066,
@@ -876,21 +1058,27 @@ function stone(m: Model, p: number) {
   else m.mark('Finished edge', 0.474, top, 0.192)
 }
 function parcel(m: Model, p: number) {
-  // A cutaway room opens through a full doorframe onto a paved street.
+  // A cutaway room opens through a doorway onto a paved street.
   for (let j = -3; j <= 3; j++) m.beam(-0.512, 1.023, j * 0.157, 0.941, 0.184, 0.153, oak)
   m.shape('board', -0.943, 1.534, 0, 0.079, 0.932, 1.065, cream, 'plaster')
   m.shape('board', -0.494, 1.534, -0.513, 0.971, 0.932, 0.08, cream, 'plaster')
   for (const x of [-0.932, -0.035])
     for (const z of [-0.506, 0.506]) {
-      m.beam(x, 1.521, z, 0.09, 1.027, 0.087, dark)
+      // Cut away the near jamb through the middle to expose the threshold crossing.
+      if (x > -0.1 && z > 0) {
+        m.beam(x, 1.096, z, 0.09, 0.178, 0.087, dark)
+        m.beam(x, 1.928, z, 0.09, 0.198, 0.087, dark)
+      } else m.beam(x, 1.521, z, 0.09, 1.027, 0.087, dark)
       m.beam(x, 1.986, z, 0.119, 0.093, 0.119, wood)
     }
+  for (const side of [-1, 1])
+    m.shape('cornerBrace', -0.035, 1.965, side * 0.471, 1, 1, 1, wood, 'wood', 0, (side * PI) / 2)
   m.beam(-0.488, 2.009, -0.498, 1.087, 0.092, 0.163, dark)
   m.beam(-0.035, 2.009, 0, 0.106, 0.093, 1.121, wood)
   m.beam(-0.934, 2.009, 0, 0.113, 0.093, 1.121, wood)
   for (let k = 0; k < 9; k++)
     m.shape(
-      'round',
+      'roofTile',
       -0.981 + 0.123 * k,
       2.087,
       -0.433,
@@ -917,6 +1105,7 @@ function parcel(m: Model, p: number) {
         'glaze',
       )
     }
+  m.shape('windowTrim', -0.491, 1.599, -0.418, 1, 1, 1, wood, 'wood')
   for (const k of [-1, 0, 1]) {
     m.beam(-0.491 + k * 0.207, 1.599, -0.417, 0.026, 0.399, 0.035, dark)
     m.beam(-0.491, 1.599 + k * 0.188, -0.417, 0.443, 0.025, 0.035, dark)
@@ -931,7 +1120,7 @@ function parcel(m: Model, p: number) {
   for (let j = -2; j <= 2; j++)
     for (let k = 0; k < 4; k++) {
       m.shape(
-        'ashlar',
+        'brick',
         0.163 + k * 0.25,
         0.995,
         j * 0.244,
@@ -975,10 +1164,10 @@ function parcel(m: Model, p: number) {
     }
   })
   // Wrap the box with two continuous ribbons and a knotted bow.
-  m.shape('round', x, y, 0.038, 0.413, 0.306, 0.383, '#146c88', 'cloth')
-  m.shape('round', x, y + 0.108, 0.038, 0.428, 0.091, 0.397, '#208cab', 'cloth')
-  m.shape('round', x, y, 0.038, 0.037, 0.316, 0.404, cream)
-  m.shape('round', x, y, 0.038, 0.433, 0.316, 0.037, cream)
+  m.shape('parcelBody', x, y, 0.038, 0.413, 0.306, 0.383, '#146c88', 'cloth')
+  m.shape('parcelBody', x, y + 0.108, 0.038, 0.428, 0.091, 0.397, '#208cab', 'cloth')
+  m.shape('ribbon', x, y, 0.038, 0.42, 0.328, 1, cream, 'linen', 0, PI / 2)
+  m.shape('ribbon', x, y, 0.038, 0.449, 0.331, 1, cream, 'linen')
   for (const k of [-1, 1]) {
     m.curve(
       [
@@ -1022,7 +1211,7 @@ export function drawStation(group: T.Group, i: number, p: number, time: number, 
   if (i < 4) crop(m, i, p)
   else if (i === 11) textile(m, i, p)
   else {
-    if ((i < 24 || i > 26) && (i < 33 || i > 36)) table(m)
+    if ((i < 24 || i > 26) && (i < 33 || i > 36)) table(m, i === 8 ? 0.282 : 0)
     // A dark cloth backing keeps individual threads legible against the village.
     if (!detail && i >= 15 && i <= 19) {
       const height = i === 15 ? 1.39 : 1.68
@@ -1039,40 +1228,63 @@ export function drawStation(group: T.Group, i: number, p: number, time: number, 
 }
 
 export function workshop(scene: T.Scene) {
+  const playback = lessons.map((l) => new Playback(l.seconds))
   const stations = lessons.map(({ x, z, face, i }) => {
     const group = new T.Group()
     scene.add(group)
     group.position.set(x, 0, z)
     group.rotation.y = (face * PI) / 2
-    solid(x, z, 1.55, 2.2, i < 4 ? 0.24 : i === 11 ? 1.4 : 1.75)
-    return { group, current: 0, goal: 0 }
+    solid(x, z, i === 24 ? 2.06 : 1.55, i === 24 ? 2.55 : 2.2, i < 4 ? 0.24 : i === 11 ? 1.4 : 1.75)
+    // Angle the tabletop work toward a standing player. Keep the table
+    // level and use the original local coordinates for the movable parts.
+    let board: T.Group | undefined
+    if (i >= 20 && i <= 23) {
+      const stand = new Model()
+      table(stand)
+      const tilt = 0.61
+      const center = 0.96 + 0.61 * Math.sin(tilt)
+      for (const side of [-1, 1]) {
+        const x = side * 0.82
+        stand.rod(x, 0.92, -0.41, x, center + 0.398 * Math.tan(tilt), -0.41, 0.066, wood, 'wood')
+      }
+      stand.shape('board', 0, center - 0.021, -0.015, 2.15, 0.05, 1.23, dark, 'wood', 0, 0, tilt)
+      stand.bake(group)
+      board = new T.Group()
+      board.rotation.x = tilt
+      const scale = i === 22 ? 1.47 : i < 22 ? 1.18 : 1
+      board.scale.setScalar(scale)
+      board.position.set(
+        0,
+        center - scale * 0.917 * Math.cos(tilt),
+        -scale * 0.917 * Math.sin(tilt),
+      )
+      group.add(board)
+    }
+    return { group, board, rendered: 0 }
   })
   function draw(i: number, p: number, t: number) {
-    drawStation(stations[i].group, i, p, t)
+    const { board, group } = stations[i]
+    if (!board) return void drawStation(group, i, p, t)
+    const m = new Model()
+    textile(m, i, p)
+    m.bake(board, true, true)
   }
   lessons.forEach((l) => draw(l.i, 0, 0))
-  function stage(i: number, goal: number, position?: number) {
-    const item = stations[i]
-    // A close-up can hand an unfinished step back to the world at any frame.
-    item.goal = goal
-    const current = position ?? (goal === 0 || item.current > goal ? 0 : item.current)
-    if (current !== item.current) {
-      item.current = current
-      draw(i, current, 0)
-    }
-  }
   function tick(dt: number, time: number, pos: T.Vector3) {
     for (let i = 0; i < stations.length; i++) {
       const item = stations[i]
-      if (item.goal !== item.current) {
-        item.current = Math.min(item.goal, item.current + dt / 3.35)
-        draw(i, item.current, time)
-      } else if (
-        (i === 35 || i === 36 || (i === 25 && item.current < 1.64)) &&
-        item.group.position.distanceTo(pos) < 14
-      )
-        draw(i, item.current, time)
+      const action = playback[i]
+      action.advance(dt)
+      // Also redraw after a close-up, scrub or reset changed the shared pose.
+      if (
+        item.rendered !== action.position ||
+        ((i === 35 || i === 36 || i === 24 || (i === 25 && action.position < 1.8)) &&
+          item.group.position.distanceTo(pos) < 14)
+      ) {
+        draw(i, action.position, time)
+        item.rendered = action.position
+      }
     }
   }
-  return { stage, tick, progress: (i: number) => stations[i].current }
+  return { tick, playback }
 }

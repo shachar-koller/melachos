@@ -4,40 +4,41 @@ import { drawStation } from './workshop'
 import { clamp } from './actors'
 import './study.css'
 import { results } from './guide'
+import { demoTimeline } from './playback'
 
 // Height of focus, subject width and height, camera elevation, detail magnification.
 const framing = [
   [0.29, 2.58, 1.94, 46, 1.14],
   [0.24, 2.65, 1.91, 49, 1.1],
-  [0.52, 2.65, 2.05, 24, 1.07],
+  [0.49, 2.64, 1.91, 38, 1.12],
   [0.29, 2.56, 1.76, 48, 1.14],
-  [1.13, 2.36, 1.69, 54, 1.09],
+  [1.096, 2.31, 1.51, 54, 1.13],
   [1.35, 2.32, 1.63, 23, 1.02],
   [1.16, 2.26, 1.64, 52, 1.06],
   [1.13, 2.24, 1.66, 55, 1.08],
-  [1.34, 2.04, 1.72, 29, 1.15],
+  [0.87, 1.95, 1.42, 31, 1.13],
   [1.42, 2.05, 1.57, 39, 1.09],
   [1.37, 2.08, 1.58, 11, 1.19],
   [0.67, 2.45, 1.95, 21, 1.03],
   [1.48, 1.82, 1.48, 27, 1.09],
   [1.246, 1.88, 1.34, 34, 1.17],
   [1.48, 1.82, 1.48, 27, 1.09],
-  [1.53, 2.04, 1.42, 12, 1.09],
+  [1.53, 2.15, 1.42, 12, 1.07],
   [1.71, 2.29, 1.94, 8, 1.02],
   [1.76, 2.2, 1.81, 23, 2.07],
   [1.64, 2.22, 1.81, 11, 1.5],
   [1.64, 2.22, 1.81, 11, 1.56],
-  [1.03, 2.17, 1.15, 69, 1.52],
-  [1.03, 2.17, 1.15, 69, 1.38],
-  [1.135, 1.96, 1.46, 48, 1.59],
+  [0.983, 1.58, 0.972, 68, 1.66],
+  [0.983, 1.58, 0.972, 68, 1.66],
+  [1.014, 0.897, 0.552, 41, 1.43],
   [1.05, 1.96, 1.43, 53, 1.43],
-  [0.73, 3.59, 3.38, 47, 1.01],
-  [0.93, 2.41, 2.39, 12, 1.17],
+  [0.736, 3.11, 2.92, 36, 1.05],
+  [0.969, 2.864, 2.54, 13, 1.18],
   [0.38, 2.59, 2.06, 43, 1.05],
   [1.14, 2.32, 1.78, 43, 1.09],
   [1.09, 2.17, 1.52, 48, 1.17],
   [1.08, 2.21, 1.43, 54, 1.29],
-  [1.08, 2.24, 1.46, 56, 1.18],
+  [1.08, 2.31, 1.54, 49, 1.14],
   [1.63, 2.24, 1.82, 8, 1.06],
   [1.63, 2.24, 1.82, 8, 1.06],
   [0.84, 3.85, 2.75, 22, 1.03],
@@ -49,7 +50,6 @@ const framing = [
 ]
 const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 const get = (id: string) => document.getElementById(id)!
-const length = 18
 const labelTime = (t: number) => '0:' + String(Math.floor(t)).padStart(2, '0')
 export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolean) => void) {
   const scene = new T.Scene(),
@@ -67,8 +67,10 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
   const bg = new T.CanvasTexture(paint)
   bg.colorSpace = T.SRGBColorSpace
   scene.background = bg
-  const key = new T.DirectionalLight('#fff1da', 2.62),
-    rim = new T.DirectionalLight('#ffe4be', 2.13)
+  const key = new T.DirectionalLight('#fff3e2', 2.66),
+    rim = new T.DirectionalLight('#ffe9d1', 1.52)
+  const glow = new T.PointLight('#ff9b42', 0, 2.3, 1.7)
+  scene.add(glow)
   key.position.set(-2.6, 5.8, 3.1)
   rim.position.set(2, 3, -4)
   key.castShadow = true
@@ -87,7 +89,8 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
   const floor = new T.Mesh(new T.PlaneGeometry(16, 16), new T.ShadowMaterial({ opacity: 0.4 }))
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
-  scene.add(subject, key, rim, floor, new T.HemisphereLight('#fffdf8', '#ebc69f', 1.67))
+  scene.add(subject, key, rim, floor, new T.HemisphereLight('#edf6ff', '#e3b893', 1.24))
+  let timeline: ReturnType<typeof demoTimeline>
   let lesson: Lesson,
     time = 0,
     speed = 1,
@@ -136,7 +139,7 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     get('pause').title = value ? 'Play' : 'Pause'
   }
   function seek(t: number) {
-    time = Math.min(length, Math.max(0, t))
+    time = Math.min(timeline.length, Math.max(0, t))
     dirty = true
   }
   function resetView() {
@@ -148,6 +151,8 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     pointer = -1
     scene.background = bg
     lesson = l
+    timeline = demoTimeline(l.seconds)
+    const { length } = timeline
     phase = -1
     speed = 1
     time = 0
@@ -186,7 +191,7 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
       pause(false)
     }
     get('speed').onclick = () => {
-      speed = speed === 1 ? 0.5 : speed === 0.5 ? 0.25 : 1
+      speed = speed === 1 ? 2 : speed === 2 ? 0.5 : speed === 0.5 ? 0.25 : 1
       get('speed').textContent = speed + '×'
     }
     const range = get('timeline') as HTMLInputElement
@@ -248,6 +253,7 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
       time += dt * speed
       dirty = true
     }
+    const { length, overview, result } = timeline
     if (time >= length && !paused) {
       onExit(true)
       return
@@ -255,9 +261,9 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     if (!dirty && !resized) return
     dirty = false
     root.querySelector<HTMLElement>('.gesture')!.hidden =
-      time > 4.4 || zoom !== 1 || rotate !== 0 || tilt !== 0
+      time >= overview || zoom !== 1 || rotate !== 0 || tilt !== 0
     const i = lesson.i
-    const step = time < 4.8 ? 0 : time < 11.2 ? 1 : time < 16.3 ? 2 : 3
+    const { step, progress } = timeline.frame(time)
     if (step !== phase) {
       phase = step
       root.querySelector('.chapter')!.textContent =
@@ -269,12 +275,11 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
       root.querySelector('span')!.textContent =
         step === 3 ? results[i] : step ? observations[i][step - 1] : lesson.info
     }
-    const progress = clamp((time - 5.1) / 4.85) + clamp((time - 11.45) / 4.85)
     const range = get('timeline') as HTMLInputElement
     range.value = String(time)
     range.style.setProperty('--played', (time / length) * 100 + '%')
-    root.querySelector('output')!.textContent = labelTime(time) + ' / 0:18'
-    const detail = smooth((time - 3.2) / 2.5) * (1 - smooth((time - 16.3) / 1.7))
+    root.querySelector('output')!.textContent = labelTime(time) + ' / ' + labelTime(length)
+    const detail = smooth((time - overview + 1) / 1.4) * (1 - smooth((time - result) / 1.5))
     paintStation(i, progress, time, detail, false)
   }
 
@@ -287,6 +292,7 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
       lastProgress === progress &&
       i !== 35 &&
       i !== 36 &&
+      i !== 24 &&
       i !== 25
     )
       return
@@ -308,30 +314,51 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
       lastProgress !== progress ||
       i === 35 ||
       i === 36 ||
-      (i === 25 && progress < 1.64)
+      i === 24 ||
+      (i === 25 && progress < 1.8)
     ) {
       model = drawStation(subject, i, progress, animationTime, true)
       lastProgress = progress
       lastStation = i
     }
+    // Keep the light on the surrounding surfaces in step with the fuel and water.
+    const heat =
+      i === 10
+        ? 0.26 + 0.16 * Math.sin(Math.PI * smooth((progress - 0.78) / 1.01))
+        : i === 35
+          ? 1 - smooth((progress - 0.36) / 1.16)
+          : i === 36
+            ? 0.44 * smooth((progress - 0.34) / 0.59) + 0.56 * smooth((progress - 1.51) / 0.47)
+            : 0
+    glow.position.set(0, i === 10 ? 1.54 : 0.76, 0.15)
+    glow.intensity =
+      heat * (0.75 + 0.053 * Math.sin(animationTime * 9) + 0.042 * Math.sin(animationTime * 16))
     const rect = get(playing ? 'workArea' : 'modelPane').getBoundingClientRect()
     const [height, w, h, angle, gain] = framing[i]
 
     const aim = new T.Vector3(0, height, 0)
     if (i === 17) aim.set(-0.06, 1.74, 0.15 * detail)
     if (i === 12 || i === 14) aim.y -= 0.18 * Math.sin((progress * Math.PI) / 2)
-    if (i === 25) aim.set(0.21 * detail, height - 0.46 * smooth(progress), 0)
+    if (i === 25) aim.set(0.21 * detail, height - 0.317 * smooth(progress), 0)
     if (i === 26) aim.z = 0.55 * smooth(progress)
-    if (i === 24) aim.z = 0.49 * (1 - progress * 0.5)
+    if (i === 24) aim.z = 0.236
     if (i === 37) aim.x = 0.24 * detail
     if (i === 11) aim.y -= 0.085 * clamp(progress - 1)
-    if (i === 8) aim.y += 0.1 * Math.sin(progress * Math.PI * 0.5)
+    if (i === 8) aim.y += 0.088 * smooth(progress)
+    if (i === 20 || i === 21) aim.z = 0.062 * (1 - detail)
+    if (i === 4) aim.z = 0.174 * detail * (2 * smooth((progress - 0.72) / 0.5) - 1)
     if (i === 10) aim.z = 0.24 + 0.35 * smooth((progress - 1.71) / 0.29)
     const yaw =
       rotate +
+      (i === 13 ? 0.48 : 0) +
+      (i === 28 ? 0.41 : 0) +
+      (i === 30 ? 0.51 * smooth((progress - 0.78) / 0.38) : 0) +
+      (i === 33 || i === 34 ? 0.19 : 0) +
+      (i === 38 ? 0.19 : 0) +
       (i === 17 ? 0.58 * detail + 0.35 * smooth(progress - 1) : 0) +
       0.12 * (1 - detail) * (i === 24 ? 2 : 1)
-    const elevation = angle + (i === 10 ? 14 * smooth((progress - 1.71) / 0.29) : 0)
+    const elevation =
+      angle + (i === 18 ? 13 * detail : 0) + (i === 10 ? 14 * smooth((progress - 1.71) / 0.29) : 0)
     const phi = T.MathUtils.clamp((elevation * Math.PI) / 180 + tilt, 0.035, 1.53)
     const framingHeight = Math.max(
       (h * innerHeight) / (rect.height * 0.95),
@@ -375,7 +402,10 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
       tag.style.transform = 'translate(' + tx + 'px,' + ty + 'px)'
       svg
         .querySelector('path')!
-        .setAttribute('d', 'M' + start + ',' + end + ' H' + (start + px) * 0.5 + ' L' + px + ',' + py)
+        .setAttribute(
+          'd',
+          'M' + start + ',' + end + ' H' + (start + px) * 0.5 + ' L' + px + ',' + py,
+        )
       const circle = svg.querySelector('circle')!
       circle.setAttribute('cx', String(px))
       circle.setAttribute('cy', String(py))

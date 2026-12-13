@@ -18,7 +18,7 @@ const guide = [
   ],
   [
     'Look for the kernels still attached to the heads of wheat.',
-    'The kernels are loose. The light pieces of husk mixed in with them are called chaff.',
+    'Threshing freed the kernels from the wheat. Bits of husk, called chaff, are still mixed in.',
   ],
   [
     'Watch the light husks and the heavier kernels as they fall.',
@@ -56,7 +56,10 @@ const guide = [
     'This is the fluffy wool from the wash. Look for the curls tangled together.',
     'The wool is still fluffy, but the fibers now lie alongside each other. It’s ready for dyeing.',
   ],
-  ['Here’s the same combed wool above a bath of blue dye.', 'The wool stays blue when lifted out of the dye.'],
+  [
+    'Here’s the same combed wool above a bath of blue dye.',
+    'The wool stays blue when lifted out of the dye.',
+  ],
   [
     'Follow the separate strands of blue wool toward the wooden spindle.',
     'Twisting made one thread from many fibers. Winding simply stores that thread.',
@@ -77,8 +80,11 @@ const guide = [
     'Find the orange row above the red one. Both need to come out to correct the weave.',
     'Removing those rows lets the weaver redo a mistake.',
   ],
-  ['Follow the two ends as they cross.', 'The knot holds the two cords together.'],
-  ['Look where the cords are fastened together.', 'Undoing the knot leaves two free cords.'],
+  [
+    'Find the white band on the red cord. Follow it across and back.',
+    'The knot holds the two cords together.',
+  ],
+  ['Find the two turns in the middle of the knot.', 'Both cords are free. Neither was cut.'],
   [
     'Find the gap between the two edges of fabric.',
     'The stitches hold the edges together. The secured ends keep them from slipping out.',
@@ -90,14 +96,17 @@ const guide = [
   ],
   [
     'The deer is already trapped. Watch how its movement changes.',
-    'The deer’s life has ended. Removing its skin is a separate kind of work.',
+    'The worker slaughtered the deer. Its hide is still attached. Removing it is a separate melacha.',
   ],
   ['Look at the outer skin, called the hide.', 'The hide is now separate from the body.'],
   [
     'The fresh hide would spoil without treatment.',
     'The treatment preserves the hide so it can be used.',
   ],
-  ['Look for rough patches on the hide.', 'Scraping removed the roughness and left a smooth surface.'],
+  [
+    'Look for rough patches on the hide.',
+    'Scraping removed the roughness and left a smooth surface.',
+  ],
   [
     'Watch the straight edge against the unmarked leather.',
     'The line is a guide. The leather is still in one piece.',

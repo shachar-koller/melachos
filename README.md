@@ -8,13 +8,13 @@ Open **Melachos.html** in a WebGL 2 browser. For a local web server, run `npm ci
 
 The first road has bread-making on the left (1–11) and the whole cloth sequence on the right (12–24). Walk up the bread side and back down the cloth side. Cross at the south end to find leather (25–31) and the remaining tables (32–39). You can start anywhere.
 
-Click the sprout label to see the first lesson or click the landscape to capture the mouse and walk to the planting plot. At a table, left-click, press **Enter** or tap **Use** to start the action right there in the village. You can walk around the table, look around or switch perspective while it plays. The tool equips automatically. Click again for the second action. If the first action is still playing, the second will follow it.
+Click the sprout label to see the first lesson or click the landscape to capture the mouse and walk to the planting plot. At a table, left-click, press **Enter** or tap **Use** to start the action right there in the village. You can walk around the table, look around or switch perspective while it plays. The tool equips automatically. Click again for the second action. If the first action is still playing, the second will follow it. Click a third time during either step to play the rest at **2×**. Once the result is visible, click once to reset the materials and again to start at normal speed. Your discovery stays saved.
 
-Press **Q** or tap **Close-up** to see the same action in detail. Drag the model to turn it, zoom with the wheel or + and −, and drag the slider to examine any part of the action. **Space** pauses, resumes or replays it. Walk away, press **Esc** or tap **Village** to return to the same spot.
+Press **Q** or tap **Close-up** to see the same action in detail. Drag the model to turn it, zoom with the wheel or + and −, and drag the slider to examine any part of the action. **Space** pauses and resumes playback. After the first step it repeats that step. At the result it resets the station. Walk away, press **Esc** or tap **Village** to return to the same spot.
 
 Press **V** or tap **Demo** to watch both steps automatically. Right-click for a lesson with a source link, then choose **Watch demo** or **Try it myself**. You can also start a demo from any lesson in the map or field book.
 
-**Watch demo** opens an 18-second close-up with captions for both steps. A line points to the part that is changing. Drag to rotate the model, use the wheel or + and − to zoom, and reset the camera with ⟲. Toggle the labels with Aa. Drag the timeline to pause on a specific moment. Use **Before** and **After** to compare the starting material with the result. These buttons pause the demo without marking the lesson complete. Switch between normal, half and quarter speed with the speed button. Space pauses or continues, the left and right arrows move one second, and R replays. Press Esc to leave early and retain your previous progress. Watching to the end completes that lesson and returns you to the same spot in the village.
+**Watch demo** shows each movement at the same pace as in the village, with extra time to read the captions. A line points to the part that is changing. Drag to rotate the model, use the wheel or + and − to zoom, and reset the camera with ⟲. Toggle the labels with Aa. Drag the timeline to pause on a specific moment. Use **Before** and **After** to compare the starting material with the result. These buttons pause the demo without marking the lesson complete. Switch between normal, double, half and quarter speed with the speed button. Space pauses or continues, the left and right arrows move one second, and R replays. Press Esc to leave early and retain your previous progress. Watching to the end completes that lesson and returns you to the same spot in the village.
 
 The gold diamond on the minimap marks your next undiscovered melacha, or the destination you chose to track. North stays up and the white arrow turns with you. Finishing a lesson saves progress, updates the minimap and leaves you free to walk. Revisit a finished station to replay it.
 
@@ -60,9 +60,10 @@ Use interactions that fit the work being illustrated: aim seeds into a furrow, t
 
 Use a current Node.js LTS release. Run `npm run build` to type-check the TypeScript, produce the site in `dist/` and regenerate the portable HTML. With Google Chrome installed, run `npm test` for a 39-station walkthrough and `node tests/look.mjs` for offline desktop and touch-layout checks. Screenshots go into the ignored screenshots directory. With the dev server on port 5173, run `node tests/review.mjs 0 11` to capture both stages of any zero-based station indices.
 
-Run `node tests/study.mjs 6 18 22` to check demo controls and save four frames for each of those stations. Set `OFFLINE=1` to test the portable file, `MOBILE=1` for a phone viewport or `FRAMES=2,7,9,14,17` for specific times in seconds.
+Run `node tests/study.mjs 6 18 22` to check demo controls and save four frames for each of those stations. Set `OFFLINE=1` to test the portable file, `MOBILE=1` for a phone viewport or `FRAMES=2,5,6,9,10` for specific times in seconds.
 
-- `src/lessons.ts` contains explanations, source references, captions and coordinates.
+- `src/lessons.ts` contains explanations, source references, captions, coordinates and the time in seconds for each movement.
+- `src/playback.ts` handles step timing, queueing, speed and reset in both interactive views and calculates the Watch timeline.
 - `src/atlas.ts` draws the shared terrain, minimap and full map.
 - `src/workshop.ts`, `src/grain.ts` and `src/fibers.ts` draw the stations in both modes. Each action uses progress from 0 to 1 or 1 to 2 so seeking back and forth rebuilds the same pose.
 - `src/study.ts` handles close-up camera framing, labels, playback and scrubbing.
@@ -72,16 +73,32 @@ Run `node tests/study.mjs 6 18 22` to check demo controls and save four frames f
 
 ### Editing the models
 
-The editable subdivision meshes are in `art/workshop.blend` (Blender 4.3.2). They include the animal heads and limbs, spindle, tools, and flexible sheet used for cloth and leather. Edit the meshes in local coordinates. The game supplies their placement, scale, colors and motion. The export uses object names as asset keys.
+The editable Blender 4.3.2 files use local coordinates. Keep the object names and origins when editing. The game supplies placement, scale and colors. [Storyboards and source notes](STORYBOARDS.md) cover the nine hand demonstrations.
 
-From the repository root, run these commands to export your edits and rebuild the portable game.
+| Blender source | Contents | Export |
+| --- | --- | --- |
+| `art/workshop.blend` | Animal bodies, spindle, shared tools and flexible cloth and leather | `src/workshop-meshes.json` |
+| `art/textiles.blend` | Fleece, comb, shuttle, bobbin, loom supports, needle and cord guides | `src/textile-meshes.json` |
+| `art/exhibits.blend` | Crops, baking tools, textile fittings, hide work, writing, stonework, fire and carrying | `src/exhibit-meshes.json` |
+| `art/actions.blend` | Hands, tools, gate, worker and eight animation tracks shared by nine lessons | `src/action-meshes.json` and `src/action-tracks.json` |
+
+In the Actions scene, frames 0, 100 and 200 are the start, the end of the first action and the result. Edit the local location curves in the Graph Editor. The stage parents arrange the parts for viewing. The exporter samples the local positions on every frame. The pick control follows the stone, and the turns control sets the knot phase, hand lift and finger opening. Matir plays those movements backwards. The game interpolates the samples and calculates the cloth, cord, grain and hand contacts from the same progress in both modes.
+
+From the repository root, run the export command for each scene you edited. **Keep the `-- export` argument.** Omitting it regenerates the scene and overwrites hand edits.
 
 ```sh
 blender -b art/workshop.blend --python-exit-code 1 -P scripts/model-assets.py -- export
+blender -b art/textiles.blend --python-exit-code 1 -P scripts/textiles.py -- export
+blender -b art/exhibits.blend --python-exit-code 1 -P scripts/exhibits.py -- export
+blender -b art/actions.blend --python-exit-code 1 -P scripts/actions.py -- export
+node tests/meshes.mjs
+node tests/actions.mjs
+node tests/playback.mjs
+node tests/knot.mjs
 npm run build
 ```
 
-The export writes `src/workshop-meshes.json`. The script also contains the original mesh generator. Running it without the `export` argument regenerates the scene and overwrites edits. The game uses additional procedural geometry in `src/sculpt.ts` and animated yarn and curves in `src/strand.ts`. Playing and building the game use the saved meshes and require no Blender installation.
+The mesh test checks closed surfaces, triangle orientation and collapsed faces after compression. The knot test checks the length of each cord and clearance between them throughout the motion. Use Node 24 or later to run the knot test directly against TypeScript. Playing and building the game use the saved meshes and require no Blender installation.
 
 ## Credits
 

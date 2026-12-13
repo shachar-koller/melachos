@@ -98,7 +98,7 @@ def make():
     bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/workshop.blend'),compress=True)
 
 
-def export():
+def export(filename='workshop-meshes.json'):
     # Pack local positions in signed fixed point and faces as unsigned indices.
     # Object origins, not the display layout in the .blend, determine pivots.
     graph = bpy.context.evaluated_depsgraph_get()
@@ -116,9 +116,10 @@ def export():
             data.extend(struct.pack('<HHH', *tri.vertices))
         models[ob.name] = base64.b64encode(data).decode('ascii')
         print(ob.name, len(mesh.vertices), len(mesh.loop_triangles))
-    (root/'src/workshop-meshes.json').write_text(json.dumps(models,sort_keys=True,indent=2)+'\n')
+    (root/'src'/filename).write_text(json.dumps(models,sort_keys=True,indent=2)+'\n')
 
 
-if 'export' not in sys.argv:
-    make()
-export()
+if __name__ == '__main__':
+    if 'export' not in sys.argv:
+        make()
+    export()

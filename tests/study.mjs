@@ -1,4 +1,6 @@
 import { chromium } from 'playwright'
+import { lessons } from '../src/lessons.ts'
+import { demoTimeline } from '../src/playback.ts'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
@@ -22,8 +24,15 @@ try {
   )
   await page.waitForSelector('#marker')
   const click = (sel) => page.locator(sel).evaluate((b) => b.click())
-  const times = process.env.FRAMES?.split(',') ?? ['2', '8', '14', '17']
   for (const i of process.argv.slice(2)) {
+    const { seconds } = lessons[Number(i)]
+    const demo = demoTimeline(seconds)
+    const times = process.env.FRAMES?.split(',') ?? [
+      1,
+      demo.firstStart + seconds[0] / 2,
+      demo.secondStart + seconds[1] / 2,
+      demo.length - 1,
+    ].map((v) => v.toFixed(2))
     await page.keyboard.press('m')
     await click('.mapview [data-index="' + i + '"]')
     await click('#demo')
@@ -40,6 +49,8 @@ try {
         { timeout: 3000 },
       )
       await page.keyboard.press('ArrowLeft')
+      await click('#speed')
+      assert.equal(await page.innerText('#speed'), '2×')
       await click('#speed')
       assert.equal(await page.innerText('#speed'), '0.5×')
       await click('#speed')
@@ -68,7 +79,8 @@ try {
       await click('#pause')
     }
     await click('#after')
-    await page.waitForFunction(() => document.querySelector('#timeline').valueAsNumber === 18)
+    assert.equal(await page.getAttribute('#timeline', 'max'), String(demo.length))
+    await page.waitForFunction((end) => document.querySelector('#timeline').valueAsNumber === end, demo.length)
     assert.equal(await page.textContent('.chapter'), 'Result')
     const result = await page.textContent('#transport span')
     assert.ok(result?.length)

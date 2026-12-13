@@ -38,6 +38,12 @@ function weave() {
 }
 export const paint = {
   cloth: weave(),
+  leather: new T.MeshStandardMaterial({
+    map: texture('white_plaster_rough_01', 2, 1.4),
+    bumpMap: texture('white_plaster_rough_01', 3, 2),
+    bumpScale: 0.018,
+    roughness: 0.63,
+  }),
   pelt: new T.MeshStandardMaterial({
     color: '#aa6837',
     side: T.DoubleSide,
@@ -241,7 +247,7 @@ export class Model {
   private sheets: ((parent: T.Object3D) => void)[] = []
   sheet(
     name: string,
-    mat: 'cloth' | 'linen',
+    mat: 'cloth' | 'linen' | 'leather',
     bend: (u: number, v: number, h: number, color: T.Color) => Point,
   ) {
     this.sheets.push((parent) => {

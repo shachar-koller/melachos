@@ -1,4 +1,5 @@
 // The order follows the familiar list with mesarteit counted separately.
+// Each row ends with the equipped tool and the two motion durations in seconds.
 const rows = [
   [
     'Zoreia',
@@ -7,6 +8,7 @@ const rows = [
     'Sow the seeds',
     'Cover the seeds',
     1,
+    [1.6, 1.8],
   ],
   [
     'Choresh',
@@ -15,14 +17,16 @@ const rows = [
     'Break the soil',
     'Dig a furrow',
     2,
+    [1.1, 1.1],
   ],
   [
     'Kotzeir',
     'Reaping',
     'Cutting a stalk separates it from the ground that feeds it. Picking fruit from a tree is another example.',
-    'Cut the first row',
-    'Harvest the rest',
+    'Cut the first stand',
+    'Cut the second stand',
     2,
+    [1.15, 1.15],
   ],
   [
     'Me’ameir',
@@ -31,14 +35,16 @@ const rows = [
     'Gather the stalks',
     'Bundle the wheat',
     3,
+    [1.4, 1.7],
   ],
   [
     'Dash',
     'Threshing',
     'Each head of wheat holds edible kernels inside papery husks. Threshing knocks the kernels free.',
-    'Strike the wheat heads',
-    'Release the last kernels',
+    'Strike the first ear',
+    'Free the rest of the grain',
     3,
+    [0.85, 0.95],
   ],
   [
     'Zoreh',
@@ -47,6 +53,7 @@ const rows = [
     'Toss the grain',
     'Let the wind carry off the chaff',
     3,
+    [0.8, 0.8],
   ],
   [
     'Boreir',
@@ -55,6 +62,7 @@ const rows = [
     'Pick out a stone',
     'Remove the remaining stones',
     0,
+    [1.15, 2.3],
   ],
   [
     'Tochein',
@@ -63,6 +71,7 @@ const rows = [
     'Crack the kernels',
     'Grind into flour',
     0,
+    [1.15, 1.15],
   ],
   [
     'Merakeid',
@@ -71,6 +80,7 @@ const rows = [
     'Lift the sieve',
     'Sift the flour',
     0,
+    [0.75, 1.8],
   ],
   [
     'Losh',
@@ -79,6 +89,7 @@ const rows = [
     'Add water',
     'Knead the dough',
     0,
+    [1.25, 2.4],
   ],
   [
     'Ofeh',
@@ -87,6 +98,7 @@ const rows = [
     'Load the oven',
     'Bake the loaf',
     0,
+    [1.1, 2.6],
   ],
   [
     'Gozeiz',
@@ -95,6 +107,7 @@ const rows = [
     'Shear the back',
     'Shear the sides',
     4,
+    [2.8, 2.8],
   ],
   [
     'Melabein',
@@ -103,6 +116,7 @@ const rows = [
     'Soak the wool',
     'Wash out the dirt',
     5,
+    [1.3, 1.5],
   ],
   [
     'Menapeitz',
@@ -111,6 +125,7 @@ const rows = [
     'Comb the right half',
     'Comb the left half',
     5,
+    [1.05, 1.15],
   ],
   [
     'Tzoveia',
@@ -119,6 +134,7 @@ const rows = [
     'Dip in blue dye',
     'Lift out the wool',
     5,
+    [1.15, 1.3],
   ],
   [
     'Toveh',
@@ -127,6 +143,7 @@ const rows = [
     'Twist the fibers',
     'Wind the thread',
     5,
+    [1.6, 2.1],
   ],
   [
     'Meisach',
@@ -135,6 +152,7 @@ const rows = [
     'Stretch the first threads',
     'Complete the warp',
     5,
+    [3, 3],
   ],
   [
     'Oseh Batei Nirin',
@@ -143,6 +161,7 @@ const rows = [
     'Make a loop',
     'Form a second loop',
     5,
+    [1.55, 1.55],
   ],
   [
     'Oreig',
@@ -151,6 +170,7 @@ const rows = [
     'Pass the shuttle',
     'Weave another row',
     5,
+    [1.15, 1.15],
   ],
   [
     'Potzeia',
@@ -159,22 +179,25 @@ const rows = [
     'Free a loose row',
     'Undo the flawed weave',
     4,
+    [1.15, 1.15],
   ],
   [
     'Kosheir',
     'Tying',
-    'Tying makes a lasting knot. Follow the two ends as they cross and tighten together.',
-    'Cross the cords',
-    'Tie a lasting knot',
+    'The worker ties a knot meant to last. Authorities differ on how permanence and craftsmanship affect the laws of tying.',
+    'Make the first turn',
+    'Reverse the turn and tighten',
     0,
+    [1.65, 1.9],
   ],
   [
     'Matir',
     'Untying',
-    'Untying undoes a lasting knot. Watch the ends move back through the knot until the cords separate.',
+    'Matir undoes a knot. Here the worker opens a lasting join so both cords can be reused.',
     'Loosen the knot',
     'Separate the cords',
     0,
+    [1.9, 1.65],
   ],
   [
     'Tofeir',
@@ -183,6 +206,7 @@ const rows = [
     'Make one stitch',
     'Add the second stitch and secure it',
     5,
+    [1.9, 2.35],
   ],
   [
     'Koreia',
@@ -191,22 +215,25 @@ const rows = [
     'Open the seam',
     'Tear along the join',
     4,
+    [0.8, 0.8],
   ],
   [
     'Tzad',
     'Trapping',
     'The Mishnah gives the example of trapping a deer. The pen must be small enough that the deer can be caught there without another chase.',
-    'Bring the gate across',
+    'Slide the gate halfway',
     'Close the pen',
     0,
+    [0.85, 0.85],
   ],
   [
     'Shocheit',
     'Slaughtering',
     'The deer has already been trapped. This melacha is taking an animal’s life. Removing the hide is a separate activity.',
-    'Bring the captured deer to rest',
+    'Kneel beside the deer',
     'Slaughter the deer',
     0,
+    [1.4, 1.85],
   ],
   [
     'Mafshit',
@@ -215,6 +242,7 @@ const rows = [
     'Lift the edge of the hide',
     'Separate the hide',
     0,
+    [1.4, 1.7],
   ],
   [
     'Me’abeid',
@@ -223,6 +251,7 @@ const rows = [
     'Salt the hide',
     'Finish the treatment',
     0,
+    [1.65, 1.6],
   ],
   [
     'Memacheik',
@@ -231,6 +260,7 @@ const rows = [
     'Remove the remaining hair',
     'Smooth the surface',
     0,
+    [1.05, 1.05],
   ],
   [
     'Mesarteit',
@@ -239,6 +269,7 @@ const rows = [
     'Align the ruler',
     'Trace a guideline',
     0,
+    [0.85, 1.05],
   ],
   [
     'Mechateich',
@@ -247,6 +278,7 @@ const rows = [
     'Mark the width',
     'Cut to the line',
     4,
+    [1.1, 1.3],
   ],
   [
     'Koseiv',
@@ -255,6 +287,7 @@ const rows = [
     'Write the first letter',
     'Add a second letter',
     0,
+    [1.45, 1.25],
   ],
   [
     'Mocheik',
@@ -263,6 +296,7 @@ const rows = [
     'Erase one letter',
     'Clear the writing space',
     0,
+    [0.9, 0.9],
   ],
   [
     'Boneh',
@@ -271,6 +305,7 @@ const rows = [
     'Lay the foundation',
     'Build up the wall',
     7,
+    [1.95, 4.55],
   ],
   [
     'Soseir',
@@ -279,6 +314,7 @@ const rows = [
     'Remove the top course',
     'Clear the foundation',
     6,
+    [4.55, 1.95],
   ],
   [
     'Mechabeh',
@@ -287,6 +323,7 @@ const rows = [
     'Dampen the fire',
     'Extinguish the embers',
     0,
+    [1.2, 1.3],
   ],
   [
     'Mav’ir',
@@ -295,6 +332,7 @@ const rows = [
     'Light the kindling',
     'Feed the flame',
     0,
+    [1.3, 1.65],
   ],
   [
     'Makeh Bepatish',
@@ -303,6 +341,7 @@ const rows = [
     'Find the unfinished ridge',
     'Give the final hammer blow',
     6,
+    [1.15, 1.05],
   ],
   [
     'Hotza’ah',
@@ -311,6 +350,7 @@ const rows = [
     'Lift the parcel at home',
     'Carry it out and set it down',
     0,
+    [0.9, 1.8],
   ],
 ] as const
 // Only the first sequence is named Sidura d’Pas by Rav Pappa (Shabbos 74b).
@@ -353,8 +393,18 @@ const sources =
   '73b 73b 73b 73b 73b 74a 74a 74b 74a 73a 74b 73a 73a 73a 73a 74b 73a 105a 105a 73a 74b 74b 74b 75a 106b 75a 73a 75b 75b 75b 75b 103a 75b 102b 31b 31b 73a 75b 2a'.split(
     ' ',
   )
-export const items = ['Hand', 'Seeds', 'Hoe', 'Wheat', 'Shears', 'Wool', 'Hammer', 'Stone', 'Field book']
-export const lessons = rows.map(([name, english, info, first, last, tool], i) => {
+export const items = [
+  'Hand',
+  'Seeds',
+  'Hoe',
+  'Wheat',
+  'Shears',
+  'Wool',
+  'Hammer',
+  'Stone',
+  'Field book',
+]
+export const lessons = rows.map(([name, english, info, first, last, tool, seconds], i) => {
   const area = [11, 24, 31, 33, 35, 37, 38, 39].findIndex((end) => i < end)
   // Walk north past bread, turn around for cloth, then cross to the second lane.
   const [x, z, face] =
@@ -363,7 +413,7 @@ export const lessons = rows.map(([name, english, info, first, last, tool], i) =>
       : i < 24
         ? [2.8, -32.5 + (i - 11) * 4, -1]
         : i < 31
-          ? [11.2, 15.5 - (i - 24) * 4, 1]
+          ? [i === 24 ? 10.6 : 11.2, 15.5 - (i - 24) * 4, 1]
           : [16.8, -8.5 + (i - 31) * 4, -1]
   return {
     i,
@@ -371,6 +421,7 @@ export const lessons = rows.map(([name, english, info, first, last, tool], i) =>
     english,
     info,
     steps: [first, last],
+    seconds,
     tool,
     area,
     x,
@@ -394,15 +445,15 @@ export const observations = [
     'The groove left behind is a furrow. The earth is now better suited to growing a crop.',
   ],
   [
-    'Watch the base of each stalk. The cut leaves a short stump rooted in the ground.',
-    'Only stubble remains rooted. Gathering the cut stalks is a separate step.',
+    'The hand draws the curved edge through the stems. Watch the cut stalks fall away from their rooted stumps.',
+    'Watch the second stand fall. The short stems stay rooted. Gathering the cut stalks comes later.',
   ],
   [
     'The loose stalks come together in the field where they grew.',
     'The twine holds the gathered stalks together in a bundle called a sheaf.',
   ],
   [
-    'Watch each strike. Golden kernels jump out of the pale husks that held them.',
+    'The beater strikes one ear of wheat. Compare its empty husks with the full ear beside it.',
     'Look at the bare stalks. The kernels are free, but bits of husk are still mixed in.',
   ],
   [
@@ -466,15 +517,15 @@ export const observations = [
     'Now the red row comes out. The upright threads are ready to weave again.',
   ],
   [
-    'Follow the red end as it passes around the blue cord. One crossing is still loose.',
-    'The ends cross again and pull tight. The turns now hold each other in place.',
+    'The hands cross the cords. Follow the white tip of the red cord as it passes under blue and comes up on the right.',
+    'Red comes back to the left. Pulling the ends apart locks the two turns together.',
   ],
   [
-    'The knot loosens and the ends begin to move freely.',
+    'The ends move inward to loosen the knot. Red slips back to the right, undoing the top turn.',
     'The last crossing comes apart. Each cord is still whole.',
   ],
   [
-    'The needle comes up through one edge and down through the other. The gold thread follows.',
+    'The needle passes through both folds. Follow the gold thread as the hands pull the cloth together.',
     'The second stitch pulls the edges closer. A small knot keeps the thread from slipping back out.',
   ],
   [
@@ -482,12 +533,12 @@ export const observations = [
     'The opening leaves room for two stitches. The purpose of the tear matters.',
   ],
   [
-    'The hoofprints show a way out. The moving gate still leaves an opening.',
+    'The hoofprints show where the deer can still escape. Sliding the gate halfway leaves the exit open.',
     'Closing the last opening confines the deer where no further chase is needed.',
   ],
   [
-    'The deer is already confined. Watch its chest rise and fall.',
-    'Slaughter ends the deer’s life. This is netilas neshama. Its hide is still attached.',
+    'The deer is already trapped. It is still breathing as the worker kneels beside it.',
+    'Slaughter ends the deer’s life. Watch the worker’s hand, then the deer’s breathing. This is netilas neshama.',
   ],
   [
     'Follow the pale edge of the skin as it lifts. The white spots move with it.',

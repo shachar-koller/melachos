@@ -1,4 +1,6 @@
+import { hand, motion } from './actions'
 import { Model, noise, type Point } from './model'
+import { yarn } from './cords'
 import { clamp } from './actors'
 import { Color } from 'three'
 const cream = '#fff2d5',
@@ -10,9 +12,11 @@ const cream = '#fff2d5',
   pi = Math.PI
 const smooth = (p: number) => clamp(p) ** 2 * (3 - 2 * clamp(p))
 const mix = (a: number, b: number, p: number) => a + (b - a) * p
-const lerp = (a: string, b: string, f: number) => '#' + new Color(a).lerp(new Color(b), f).getHexString()
+const lerp = (a: string, b: string, f: number) =>
+  '#' + new Color(a).lerp(new Color(b), f).getHexString()
 function dish(m: Model, x: number, y: number, z: number, d: number, h: number, c = '#a34623') {
-  m.shape('bowl', x, y, z, d, h, d, c, 'glaze')
+  m.shape('bowlFoot', x, y + 0.045 * h, z, 0.514 * d, 0.09 * h, 0.514 * d, c, 'glaze')
+  m.shape('grainBowl', x, y, z, d, h, d, c, 'glaze')
   m.shape('hoop', x, y + h, z, d, d, h * 1.54, '#ffcf89', 'glaze', 0, 0, pi / 2)
   m.shape('hoop', x, y + h * 0.77, z, d * 0.962, d * 0.962, h * 1.24, cream, 'glaze', 0, 0, pi / 2)
 }
@@ -75,7 +79,8 @@ export function crop(m: Model, i: number, p: number) {
     s = clamp(p - 1)
   if (i === 1) {
     m.shape('board', 0, 0.032, 0, 2.24, 0.064, 1.74, '#835031', 'soil')
-    for (const k of [-1, 1]) m.shape('board', 0, 0.07, k * 0.523, 2.24, 0.14, 0.694, '#e7ba96', 'soil')
+    for (const k of [-1, 1])
+      m.shape('board', 0, 0.07, k * 0.523, 2.24, 0.14, 0.694, '#e7ba96', 'soil')
   } else m.shape('round', 0, 0.07, 0, 2.24, 0.14, 1.74, '#e7ba96', 'soil')
   for (const z of [-0.887, 0.887]) m.beam(0, 0.094, z, 2.32, 0.192, 0.067, oak)
   for (const x of [-1.122, 1.122]) m.beam(x, 0.094, 0, 0.063, 0.192, 1.85, oak)
@@ -181,7 +186,9 @@ export function crop(m: Model, i: number, p: number) {
           m.shape(
             'bud',
             u + 0.04 * noise(q + 21),
-            0.108 + loose * (0.052 + 0.078 * noise(q + 64)) + (0.088 + 0.058 * n) * Math.sin(pi * loose),
+            0.108 +
+              loose * (0.052 + 0.078 * noise(q + 64)) +
+              (0.088 + 0.058 * n) * Math.sin(pi * loose),
             k * (0.042 + loose * (0.116 + 0.066 * n + 0.056 * noise(q + 12))),
             size,
             size * 1.2,
@@ -195,63 +202,62 @@ export function crop(m: Model, i: number, p: number) {
       }
     }
     // A V-shaped share divides and lifts the soil as it advances.
-    for (const k of [-1, 1]) {
-      m.shape(
-        'round',
-        x - 0.044,
-        0.202,
-        k * 0.092,
-        0.286,
-        0.217,
-        0.034,
-        '#bccbd0',
-        'steel',
-        0,
-        k * 0.74,
-        -k * 0.29,
-      )
-      m.rod(x + 0.064, 0.091, 0, x - 0.148, 0.12, k * 0.214, 0.034, '#e1e2d7', 'steel')
-    }
+    m.shape('ploughShare', x, 0, 0, 1, 1, 1, '#a8bac1', 'steel')
+    m.rod(x, 0.138, 0, x + 0.061, 0.31, 0.059, 0.122, '#69553b', 'brass', 'gateHinge')
     m.rod(x, 0.168, 0, x + 0.32, 0.914, 0.31, 0.08, oak, 'wood')
     m.rod(x + 0.32, 0.914, 0.14, x + 0.32, 0.914, 0.48, 0.097, dark, 'wood', 'grip')
     m.mark(p > 1 ? 'Open furrow' : 'Soil breaking', p > 1 ? -0.33 : x, 0.071, 0)
   } else if (i === 2) {
-    for (let j = 0; j < 20; j++) {
-      const u = ((j % 10) - 4.5) * 0.182,
-        z = j < 10 ? 0.217 : -0.224,
-        x = u + noise(j) * 0.066
-      const row = Math.floor(j / 10)
-      const cut = smooth((p - row - (x + 0.96) / 2.32) / 0.19)
-      m.rod(x, 0.14, z, x, 0.293, z, 0.031, straw)
-      if (cut) m.oval(x, 0.294, z, 0.036, 0.012, 0.036, cream)
-      // Bend from the cut, then fall away from the rooted stump.
-      const yaw = (row ? -1 : 1) * (0.56 + noise(j + 42) * 0.136) * cut
-      wheat(
-        m,
-        x + Math.max(0, -x - 0.19) * 0.77 * cut ** 3,
-        0.292 - 0.087 * cut ** 3,
-        z + (row ? -1 : 1) * 0.061 * cut,
-        0.68 + 0.095 * noise(j + 15),
-        -0.046 - 1.525 * cut,
-        yaw,
-      )
+    const [x, y, z] = motion('sickle', p)
+    // Both cuts travel right to left. The inner edge is x=0 at the belly
+    // of the hook. The outer spine never triggers a cut.
+    for (let group = 0; group < 2; group++) {
+      for (let j = 0; j < 8; j++) {
+        const u = 0.765 - 0.913 * group - 0.072 * j
+        const v = 0.048 + (noise(j + 12) - 0.5) * 0.132
+        const offset = 0.015 * (1 - Math.cos(15 * (v - z)))
+        const cut = group === 1 && p > 1.8 ? 1 : smooth((u - x + offset) / 0.168)
+        m.rod(u, 0.143, v, u, 0.3, v, 0.027, straw)
+        if (cut) m.oval(u, 0.301, v, 0.031, 0.01, 0.031, cream)
+        // Heads fan away from the standing crop, leaving the cut face visible.
+        wheat(
+          m,
+          u - 0.022 * cut,
+          0.3 - 0.093 * cut ** 2,
+          v - 0.061 * cut,
+          0.662 + 0.081 * noise(j + group * 8),
+          -0.037 - 1.534 * cut,
+          -1.04 - 0.25 * noise(j + 30) - 0.78 * (1 - group),
+        )
+      }
     }
-    const x = (p > 1 ? p - 1 : p) * 2.32 - 1,
-      z = p > 1 ? -0.224 : 0.217
+    m.shape('sickle', x, y, z, 1, 1, 1, '#c5d5e1', 'steel', 0, 0, pi / 2)
     m.curve(
       [
-        [x - 0.26, 0.29, z + 0.27],
-        [x, 0.29, z + 0.15],
-        [x + 0.04, 0.29, z],
-        [x, 0.29, z - 0.163],
-        [x - 0.14, 0.29, z - 0.22],
+        [x - 0.196, y + 0.011, z - 0.249],
+        [x - 0.082, y + 0.011, z - 0.183],
+        [x - 0.018, y + 0.011, z - 0.091],
+        [x, y + 0.011, z],
+        [x - 0.006, y + 0.011, z + 0.074],
+        [x - 0.036, y + 0.011, z + 0.146],
+        [x - 0.112, y + 0.011, z + 0.217],
+        [x - 0.225, y + 0.011, z + 0.255],
       ],
-      0.068,
-      '#e4eff2',
+      0.009,
+      '#f1f6fc',
       'steel',
     )
-    m.rod(x - 0.26, 0.291, z + 0.27, x - 0.63, 0.34, z + 0.336, 0.1, oak, 'wood', 'grip')
-    m.mark(p > 1.7 ? 'Rooted stubble' : 'Cutting point', p > 1.7 ? 0.46 : x, 0.293, z)
+    m.rod(x - 0.19, y, z + 0.28, x - 0.521, y, z + 0.28, 0.076, oak, 'wood', 'grip')
+    m.rod(x - 0.189, y, z + 0.28, x - 0.254, y, z + 0.28, 0.08, '#d69b54', 'brass', 'gateHinge')
+    hand(m, [x - 0.379, y, z + 0.28], 0.93, pi, 'grip', undefined, [
+      x - 0.598,
+      y + 0.167,
+      z + 0.766,
+    ])
+    if (p === 0) m.mark('Growing wheat', 0.406, 0.56, 0.048)
+    else if ((p > 0.78 && p < 1.16) || p > 1.78)
+      m.mark('Rooted stubble', p > 1.78 ? -0.44 : 0.47, 0.3, 0.058)
+    else m.mark('Inside cutting edge', x, y + 0.012, z)
   } else {
     for (let j = 0; j < 20; j++) {
       const z = (j - 9.5) * 0.078
@@ -287,93 +293,117 @@ export function crop(m: Model, i: number, p: number) {
           a = t * turns * 2 * pi
         return [-0.19 + 0.145 * t * s, 0.354 + radius * Math.cos(a), radius * Math.sin(a)]
       })
-      m.stroke(rope, 0.032, cream)
+      yarn(m, rope, 0.032, cream)
       const [x, y, z] = rope[80]
       m.rod(x, y, z, x + 0.18 - 0.09 * s, y + 0.094, z + 0.15 * (1 - s), 0.032, cream)
     }
     m.mark(p > 1 ? 'Binding twine' : 'Cut stalks', p > 1 ? -0.108 : 0.56, 0.496, 0.08)
   }
 }
-// Four enlarged wheat heads. Every kernel starts inside a pair of husks.
-// Each impact frees one section. Loose grain and chaff land together.
+// Two enlarged wheat heads. Every kernel starts inside a pair of husks.
+// Each impact frees one ear. Loose grain and chaff land together.
 function thresh(m: Model, p: number) {
-  m.shape('round', 0, 0.931, 0, 2.06, 0.028, 1.19, '#25464b', 'cloth')
-  const beat = Math.min(3, Math.floor(2 * p)),
-    phase = 2 * p - beat
-  const center = (i: number) => -0.35 + i * 0.126
-  const impact = smooth(phase / 0.35) * (1 - smooth((phase - 0.35) / 0.52))
-  const x =
-    center(beat) - 0.17 * (1 - impact) + (beat < 3 ? 0.126 : -0.63) * smooth((phase - 0.65) / 0.35)
-  const y = 1.54 - 0.439 * impact
-  // A narrow crossbar hits the same part of each head.
-  m.rod(x, y, -0.49, x, y, 0.49, 0.131, oak, 'wood')
-  m.rod(x, y, -0.434, x - 0.47, y + 0.246, -0.63, 0.088, dark, 'wood', 'grip')
-  for (const side of [-1, 1])
-    for (let n = 0; n < 3; n++)
-      m.shape('hoop', x, y, side * (0.418 + n * 0.018), 0.12, 0.12, 0.45, '#62321c')
-  for (let row = 0; row < 4; row++) {
-    const recoil = clamp((phase - 0.35) * 3)
-    const z = (row - 1.5) * 0.246 + Math.sin(2 * pi * recoil) * 0.018 * (row % 2 ? 1 : -1)
-    m.rod(-0.966, 0.969, z, 0.125, 0.969, z, 0.024, straw)
+  m.shape('round', 0, 0.931, 0, 2.06, 0.028, 1.19, '#173f48', 'cloth')
+  const [x, y, z] = motion('paddle', p)
+  m.shape('paddle', x, y, z, 1, 1, 1, '#b16632', 'wood')
+  for (const side of [-0.184, 0.376])
+    m.shape('round', x + side, y, z, 0.025, 0.149, 0.21, '#663218', 'leather')
+  hand(m, [x - 0.43, y, z], 0.98, 0, 'grip')
+  for (let row = 0; row < 2; row++) {
+    const release = p - row - 0.39
+    const recoil = clamp(release / 0.24)
+    const base = (row ? 1 : -1) * 0.234 + 0.018 * Math.sin(2 * pi * recoil)
+    m.rod(-0.943, 0.969, base, 0.398, 0.969, base, 0.029, straw)
     for (const k of [-1, 1]) {
-      m.rod(-0.836, 0.97, z, -0.51, 0.973, z + k * 0.081, 0.031, straw, 'matte', 'twig')
-      for (let col = 0; col < 4; col++) {
-        const j = row * 8 + col * 2 + (k + 1) / 2
-        const u = center(col),
-          v = z + k * 0.047
-        const release = 2 * p - col - 0.35
-        const t = clamp(release / (0.48 + noise(j) * 0.15))
-        const destX = 0.29 + 0.162 * col + 0.082 * noise(j)
-        const destZ = (row - 1.5) * 0.246 + k * 0.047 + 0.055 * (noise(j + 42) - 0.5)
-        const flight = clamp(t / 0.8),
-          bounce = clamp((t - 0.8) / 0.2)
-        const X = mix(u, destX, t),
-          Y =
-            mix(1.01, 0.98, flight) +
-            (0.8 + 0.41 * noise(j + 26)) * flight * (1 - flight) +
-            0.038 * Math.sin(pi * bounce),
-          Z = mix(v, destZ, t)
-        const a = k * 1.025 + t * (1.8 + noise(j) * 5)
-        m.shape('wheatberry', X, Y, Z, 0.076, 0.124, 0.073, '#f49a1d', 'matte', 0, a, pi / 2)
-        // One papery half stays open on the stalk, the other breaks off.
-        const open = smooth(release * 6)
+      m.shape(
+        'blade',
+        -0.626,
+        0.966,
+        base + k * 0.06,
+        0.069,
+        0.402,
+        0.025,
+        '#b48935',
+        'matte',
+        -pi / 2,
+        k * -0.31,
+        0,
+      )
+      for (let j = 0; j < 6; j++) {
+        const id = row * 12 + 2 * j + (k + 1) / 2
+        const u = -0.148 + j * 0.091,
+          v = base + k * 0.043
+        const t = clamp((release - 0.075) / (0.26 + noise(id) * 0.182))
+        const open = smooth(release / 0.135)
+        // The paired husks enclose each kernel until the paddle makes contact.
+        // Leave the lower half and its awn on the ear as a visible empty socket.
+        const angle = -k * 0.702
         m.shape(
           'hull',
-          u - 0.014,
-          0.994 - 0.03 * open,
-          v - k * 0.023,
-          0.082,
-          0.163,
-          0.026,
-          '#d8af61',
+          u,
+          0.983 - 0.018 * open,
+          v + k * 0.054 * open,
+          0.089,
+          0.15,
+          0.044,
+          '#daae53',
           'matte',
           0,
-          k * (1.17 - 0.54 * open),
+          angle - 0.314 * k * open,
           pi / 2,
         )
-        m.rod(u - 0.057, 0.973, z, u + 0.122, 0.981, z + k * (0.09 + 0.026 * open), 0.009, '#e5bd69')
-        const f = clamp(release / (0.59 + 0.055 * noise(j + 12)))
-        const hx = mix(u, destX - 0.067, f),
-          hz = mix(v + k * 0.029, destZ - k * 0.044, f)
+        m.rod(
+          u - 0.046,
+          0.973,
+          base,
+          u + 0.164,
+          0.974,
+          v + k * (0.084 + 0.06 * open),
+          0.006,
+          '#f7d289',
+        )
+        const travel = 1 - (1 - t) ** 1.65
+        const X = mix(u, 0.455 + j * 0.075 + 0.089 * noise(id + 46), travel)
+        const Z = mix(
+          v,
+          (row ? 1 : -1) * (0.268 + 0.28 * (noise(id + 21) - 0.5)) + k * 0.081,
+          travel,
+        )
+        const Y = mix(1.011, 0.976, t) + 0.095 * Math.abs(Math.sin(2 * pi * t)) * (1 - t)
         m.shape(
-          'hull',
-          hx,
-          1.017 - 0.058 * f + 0.173 * Math.sin(f * pi),
-          hz,
+          'wheatberry',
+          X,
+          Y,
+          Z,
           0.072,
-          0.166,
-          0.024,
-          '#fff0ac',
+          0.123,
+          0.066,
+          '#f39a16',
           'matte',
           0,
-          k * 0.97 + j * f,
-          pi / 2 + f * 2 * pi,
+          angle + t * (2 + id),
+          pi / 2,
         )
-        if (row === 2 && k === 1 && col === beat) {
-          if (p === 2) m.mark('Loose kernels and husks', destX, 0.98, destZ)
-          else if (t > 0) m.mark('Released kernel', X, Y, Z)
-          else if (p === 0) m.mark('Kernel in its husk', center(3), 1.036, v)
-          else m.mark('Threshing stick', x, y, v)
+        const drift = smooth((release - 0.075) / (0.362 + 0.12 * noise(id + 14)))
+        m.shape(
+          'hull',
+          mix(u - 0.014, 0.297 + 0.516 * noise(id + 84), drift),
+          1.037 - 0.071 * drift + 0.097 * Math.sin(pi * drift),
+          mix(v + k * 0.017, (row ? 1 : -1) * (0.074 + 0.424 * noise(id + 3)), drift),
+          0.069,
+          0.143,
+          0.038,
+          '#ffe4a2',
+          'matte',
+          0,
+          angle + id * drift,
+          pi / 2 + 2 * pi * drift,
+        )
+        if (row === (p <= 1 ? 0 : 1) && j === 3 && k === 1) {
+          if (p === 2) m.mark('Loose grain and chaff', X, Y, Z)
+          else if (t > 0) m.mark('Kernel knocked free', X, Y, Z)
+          else if (p <= 0.2) m.mark('Grain inside the husk', u, 1.04, 0.277)
+          else m.mark('Wooden beater', x, y + 0.077, z)
         }
       }
     }
@@ -468,77 +498,31 @@ function sort(m: Model, i: number, p: number) {
     return
   }
   const active = p < 1 ? 0 : s < 0.5 ? 1 : 2
+  const fingers = motion('pick', p)
   for (let j = 0; j < 3; j++) {
-    const t = clamp(j === 0 ? p : s * 2 - j + 1),
-      travel = smooth((t - 0.24) / 0.46),
-      arc = Math.sin(pi * travel)
-    const X = mix(x + (j - 1) * 0.23, 0.657 + (j - 1) * 0.155, travel),
-      Z = mix(0.154 * (j % 2 ? 1 : -1), j === 1 ? 0.103 : -0.062, travel)
-    const drop = clamp((t - 0.745) / 0.138)
-    const held = mix(1.204, 1.316, travel) + 0.293 * arc
-    const Y = mix(held, 1.027, drop ** 2) + 0.026 * Math.sin(pi * clamp((t - 0.883) / 0.087))
-    m.shape('stoneChip', X, Y, Z, 0.183, 0.144, 0.163, '#303745', 'linen', j + drop * 1.7, j)
+    const t = clamp(j === 0 ? p : s * 2 - j + 1)
+    const drop = clamp((t - 0.74) / 0.16)
+    const [u, h, v] = motion(
+      'pick',
+      (j === 0 ? 0 : 1 + (j - 1) * 0.5) + (j === 0 ? 1 : 0.5) * Math.max(0.22, Math.min(0.74, t)),
+    )
+    const y = mix(h, 1.002, drop ** 2) + 0.016 * Math.sin(pi * clamp((t - 0.9) / 0.08))
+    m.shape('stoneChip', u, y, v, 0.113, 0.113, 0.12, '#343948', 'stone', j + drop * 1.7, j)
     if (j !== active) continue
-    if (p === 2) {
-      m.mark('Stones set aside', 0.657, 1.09, 0)
-      continue
-    }
-    // Fingers close before the lift and let go above the receiving dish.
-    const back = smooth((t - 0.81) / 0.19)
-    const open = 1 - smooth((t - 0.13) / 0.11) + smooth((t - 0.7) / 0.065)
-    const h =
-      mix(held + 0.018 + 0.25 * (1 - smooth(t / 0.16)), j === 2 ? 1.875 : 1.472, back) +
-      0.15 * Math.sin(pi * back)
-    const palmX = mix(X, j === 2 ? 0.92 : x + j * 0.23, back)
-    const palmZ = mix(Z, 0.154 * ((j + 1) % 2 ? 1 : -1), back)
-    m.oval(palmX + 0.035, h + 0.243, palmZ - 0.101, 0.309, 0.238, 0.228, '#d9986c', -0.23)
-    m.rod(
-      palmX + 0.04,
-      h + 0.277,
-      palmZ - 0.11,
-      palmX + 0.093,
-      h + 0.44,
-      palmZ - 0.297,
-      0.211,
-      '#da9769',
+    const open = 1 - smooth((t - 0.14) / 0.08) + smooth((t - 0.71) / 0.06)
+    hand(m, fingers, 1.53, -0.46, 0.043 + 0.025 * open)
+    m.mark(
+      p === 2
+        ? 'Stones set aside'
+        : t <= 0.22
+          ? 'Stone among grain'
+          : drop < 1
+            ? 'Picked by hand'
+            : 'Stone set aside',
+      u,
+      y,
+      v,
     )
-    m.rod(
-      palmX + 0.087,
-      h + 0.406,
-      palmZ - 0.261,
-      palmX + 0.172,
-      h + 0.55,
-      palmZ - 0.481,
-      0.253,
-      '#23607a',
-      'cloth',
-    )
-    for (const k of [-1, 1]) {
-      const v = palmX + k * (0.112 + 0.064 * open)
-      const b = palmX + k * (0.137 + 0.041 * open)
-      const nail = k === 1
-      m.rod(v, h, palmZ, b, h + 0.111, palmZ + 0.008, 0.083, '#da9769')
-      m.oval(b, h + 0.111, palmZ + 0.008, 0.089, 0.104, 0.086, '#da9769')
-      m.rod(b, h + 0.111, palmZ + 0.008, palmX + 0.092 * k, h + 0.242, palmZ - 0.053, 0.093, '#da9769')
-      m.oval(v, h, palmZ, 0.081, 0.109, 0.089, '#e4a172', -0.29 * k)
-      m.oval(
-        v + 0.029 * k,
-        h + 0.003,
-        palmZ + 0.029,
-        nail ? 0.041 : 0.046,
-        0.062,
-        0.012,
-        '#f2be9e',
-        -0.33 * k,
-        0.699 * k,
-      )
-    }
-    for (let n = 0; n < 3; n++) {
-      const u = palmX + 0.083 + n * 0.052
-      m.oval(u, h + 0.149 + n * 0.014, palmZ - 0.133, 0.07, 0.204 - n * 0.021, 0.084, '#d99261', -0.32)
-      m.oval(u - 0.027, h + 0.083 + n * 0.02, palmZ - 0.088, 0.076, 0.092, 0.111, '#d99261')
-    }
-    m.mark(travel === 0 ? 'Stone among grain' : drop < 1 ? 'Picked by hand' : 'Stone set aside', X, Y, Z)
   }
 }
 // A hand mill with an exposed grinding surface. Pass one cracks each kernel,
@@ -549,7 +533,7 @@ function mill(m: Model, p: number) {
   const h = 1.284,
     radius = 0.187,
     turn = -x / radius
-  m.rod(x, h, -0.514, x, h, 0.514, radius * 2, '#928776', 'linen', 'roller')
+  m.shape('millstone', x, h, 0, radius * 2, radius * 2, 1.028, '#a89886', 'linen', turn)
   for (const k of [-1, 1]) {
     m.rod(x, h, k * 0.49, x, h, k * 0.704, 0.107, oak, 'wood', 'grip')
     m.rod(x, h, k * 0.66, x, h, k * 0.718, 0.113, dark, 'wood')
@@ -558,7 +542,7 @@ function mill(m: Model, p: number) {
     const a = turn + (j * pi) / 8,
       u = x + radius * Math.cos(a),
       v = h + radius * Math.sin(a)
-    m.rod(u, v, -0.51, u, v, 0.51, 0.011, '#514c42')
+    m.rod(u, v, -0.48, u, v, 0.48, 0.005, '#746656')
     m.rod(x, h, 0.517, u, v, 0.517, 0.008, '#5c5145')
   }
   // Scatter kernels in an oval bed. The roller compresses each one before fragments spread.
@@ -620,35 +604,38 @@ function mill(m: Model, p: number) {
   else m.mark('Fine flour', Math.min(0.62, x + 0.22), 1.13, 0.1)
 }
 function sieve(m: Model, p: number) {
-  m.shape('round', 0, 0.93, 0, 1.39, 0.024, 1.18, '#173c45', 'cloth')
   const s = clamp(p - 1),
-    x = 0.138 * Math.sin(s * 10 * pi),
-    y = 1.145 + 0.499 * smooth(p) + 0.042 * Math.sin(s * 10 * pi) ** 2
-  m.shape('ring', x, y, 0, 1.151, 0.202, 1.151, oak, 'wood')
+    shake = clamp(s / 0.8)
+  const [x, y, z] = motion('flourSieve', p)
+  const floor = 0.659
+  m.shape('round', 0, floor - 0.012, 0, 1.46, 0.024, 1.18, '#173c45', 'cloth')
+  m.shape('flourSieve', x, y, z, 1, 1, 1, oak, 'wood', pi / 2)
   for (const k of [-1, 1]) {
-    m.shape('ring', x, y + 0.072 * k, 0, 1.162, 0.025, 1.162, '#69482f', 'steel')
-    for (let j = -8; j <= 8; j++) {
-      const u = j * 0.064,
-        v = Math.sqrt(0.535 ** 2 - u ** 2)
-      if (k === 1) m.rod(x + u, y - 0.086, -v, x + u, y - 0.086, v, 0.011, '#49362a', 'steel')
-      else m.rod(x - v, y - 0.09, u, x + v, y - 0.09, u, 0.011, '#49362a', 'steel')
+    m.shape('ring', x, y + 0.048 * k, z, 0.945, 0.02, 0.945, '#774324', 'wood')
+    m.rod(x + 0.444 * k, y, z, x + 0.704 * k, y, z, 0.067, dark, 'wood', 'grip')
+    hand(m, [x + 0.594 * k, y, z], 0.85, 0, 'grip')
+    for (let j = -7; j <= 7; j++) {
+      const u = j * 0.055,
+        v = Math.sqrt(0.429 ** 2 - u * u)
+      if (k === 1)
+        m.rod(x + u, y - 0.063, z - v, x + u, y - 0.063, z + v, 0.009, '#514234', 'steel')
+      else m.rod(x - v, y - 0.067, z + u, x + v, y - 0.067, z + u, 0.009, '#514234', 'steel')
     }
   }
-  // The bran bounces and skids over the wires as the flour drains away.
-  const remaining = 1 - smooth(s)
-  for (let j = 0; j < 39; j++) {
-    const a = j * 2.4 + s * (0.29 + noise(j)),
-      r = Math.sqrt(noise(j)) * 0.433
-    const hop = Math.abs(Math.sin(10 * pi * s + j)) * Math.sin(pi * s)
+  const remaining = 1 - smooth(shake)
+  for (let j = 0; j < 32; j++) {
+    const a = j * 2.4 + shake * (0.29 + noise(j)),
+      r = Math.sqrt(noise(j)) * 0.347
+    const hop = Math.abs(Math.sin(8 * pi * shake + j)) * Math.sin(pi * shake)
     m.shape(
       'hull',
-      x + r * Math.sin(a) - x * 0.32,
-      y - 0.065 + 0.126 * remaining * (1 - r * r * 1.42) + 0.062 * hop,
-      r * Math.cos(a),
-      0.096,
-      0.127,
+      x * 0.74 + r * Math.sin(a),
+      y - 0.047 + 0.09 * remaining * (1 - r * r * 2) + 0.047 * hop,
+      z + r * Math.cos(a),
+      0.086,
+      0.116,
       0.031,
-      j % 3 ? '#983c0c' : '#bd661f',
+      j % 3 ? '#8d370d' : '#be6828',
       'matte',
       0,
       a + hop,
@@ -659,60 +646,57 @@ function sieve(m: Model, p: number) {
     m.shape(
       'ball',
       x,
-      y - 0.084 + 0.064 * remaining,
-      0,
-      1.028 * remaining ** 0.12,
-      0.128 * remaining,
-      1.028 * remaining ** 0.12,
+      y - 0.062 + 0.046 * remaining,
+      z,
+      0.827 * remaining ** 0.12,
+      0.092 * remaining,
+      0.827 * remaining ** 0.12,
       cream,
       'linen',
     )
-  // Start each stream in an actual opening and inherit the sideways velocity at release.
-  for (let j = 0; j < (m.detail ? 820 : 330); j++) {
-    const start = noise(j) * 0.78,
-      f = (s - start) / 0.22
+  // Each stream originates between two wires at the instant of release.
+  for (let j = 0; j < (m.detail ? 790 : 330); j++) {
+    const start = noise(j) * 0.654,
+      f = (s - start) / 0.183
     if (f <= 0 || f >= 1) continue
-    const u = (Math.floor(noise(j + 345) * 14) - 6.5) * 0.064
-    const v = (Math.floor(noise(j + 76) * 14) - 6.5) * 0.064
-    if (Math.hypot(u, v) > 0.454) continue
-    const dx = 0.138 * Math.sin(10 * pi * start) + 0.106 * f * Math.cos(10 * pi * start)
-    const top = 1.554 + 0.042 * Math.sin(10 * pi * start) ** 2
+    const u = (Math.floor(noise(j + 345) * 12) - 5.5) * 0.055
+    const v = (Math.floor(noise(j + 76) * 12) - 5.5) * 0.055
+    if (Math.hypot(u, v) > 0.354) continue
+    const [dx, top] = motion('flourSieve', 1 + start)
+    const drift = (motion('flourSieve', 1.01 + start)[0] - dx) * 2 * f
     m.shape(
       'pebble',
-      u + dx,
-      mix(top, 0.955 + 0.176 * s * (1 - 2 * Math.hypot(u, v)), f * f),
+      u + dx + drift,
+      mix(top - 0.067, floor + 0.128 * s * (1 - 2 * Math.hypot(u, v)), f * f),
       v,
-      0.028,
-      0.044,
-      0.028,
+      0.024,
+      0.034,
+      0.024,
       cream,
     )
   }
-  const caught = smooth((s - 0.16) / 0.84)
+  const caught = smooth((s - 0.115) / 0.718)
   if (caught) {
     m.shape(
       'ball',
       0,
-      0.94,
+      floor,
       0,
-      1.076 * caught ** 0.3,
-      0.387 * caught,
-      0.962 * caught ** 0.3,
+      0.954 * caught ** 0.3,
+      0.277 * caught,
+      0.821 * caught ** 0.3,
       cream,
       'linen',
     )
     for (let j = 0; j < 90; j++) {
       const a = j * 2.4,
-        r = (0.39 + 0.166 * noise(j)) * caught ** 0.3
-      m.oval(1.12 * r * Math.sin(a), 0.95, r * Math.cos(a), 0.043, 0.034, 0.038, cream)
+        r = (0.33 + 0.15 * noise(j)) * caught ** 0.3
+      m.oval(1.12 * r * Math.sin(a), floor + 0.009, r * Math.cos(a), 0.036, 0.028, 0.033, cream)
     }
   }
-  m.mark(
-    s === 1 ? 'Bran stays above' : s ? 'Fine flour falls' : 'Sieve mesh',
-    x,
-    s === 1 ? y - 0.012 : s ? 1.333 : y - 0.084,
-    s === 0 ? 0.5 : 0.135,
-  )
+  if (!s) m.mark('Bran in flour', x, y + 0.033, z + 0.186)
+  else if (s < 0.82) m.mark('Fine flour falls', x, 0.872, 0.189)
+  else m.mark('Bran stays above', x, y - 0.026, z + 0.135)
 }
 function knead(m: Model, p: number) {
   const f = clamp(p),
@@ -833,7 +817,7 @@ function knead(m: Model, p: number) {
   }
   if (s > 0 && s < 1) {
     const h = 1.333 + 0.109 * mixing - 0.093 * press + 0.303 * smooth((s - 0.87) / 0.13)
-    m.rod(u, h, v, u + 0.243, h + 0.49, v - 0.132, 0.063, oak, 'wood')
+    m.rod(u, h, v, u + 0.243, h + 0.49, v - 0.132, 0.075, oak, 'wood', 'mixingHandle')
     m.shape('spoon', u, h, v, 0.218, 0.297, 0.073, oak, 'wood', -0.473, -phase)
   }
   m.mark(
@@ -852,22 +836,11 @@ function knead(m: Model, p: number) {
 function bake(m: Model, p: number) {
   const f = smooth(p),
     s = smooth(p - 1)
-  m.shape('round', 0, 1.014, -0.106, 1.866, 0.195, 1.141, '#a5623d', 'linen')
-  m.shape('round', 0, 1.369, -0.523, 1.687, 0.746, 0.154, '#351d16')
+  m.shape('hearthSlab', 0, 1.014, -0.106, 1.866, 0.195, 1.141, '#ab6541', 'linen')
+  m.shape('ovenBack', 0, 1.098, -0.523, 1, 1, 1, '#321b18', 'linen')
   for (let j = 0; j < 13; j++) {
     const a = ((j + 0.5) * pi) / 13
-    m.shape(
-      'ashlar',
-      0.737 * Math.cos(a),
-      1.098 + 0.737 * Math.sin(a),
-      -0.096,
-      0.262,
-      0.175,
-      1.079,
-      j % 2 ? '#ad522e' : '#c9693f',
-      'linen',
-      a,
-    )
+    m.shape('archBrick', 0, 1.098, -0.096, 1, 1, 1, j % 2 ? '#ad522e' : '#cc7049', 'linen', a)
   }
   const heat = Math.sin(pi * smooth((p - 0.78) / 1.01))
   for (const side of [-1, 1]) {
@@ -896,8 +869,8 @@ function bake(m: Model, p: number) {
   const withdraw = smooth((p - 1) / 0.195) * (1 - smooth((p - 1.515) / 0.195))
   const boardZ = z + 1.021 * withdraw
   const boardY = 1.14 - 0.034 * withdraw
-  m.beam(0, boardY, boardZ, 0.846, 0.049, 0.702, oak)
-  m.rod(0, boardY, boardZ + 0.274, 0, boardY, boardZ + 1.067, 0.072, dark, 'wood')
+  m.shape('peel', 0, boardY, boardZ, 1, 1, 1, oak, 'wood', 0, 0, pi / 2)
+  m.rod(0, boardY, boardZ + 0.355, 0, boardY, boardZ + 1.067, 0.079, dark, 'wood', 'peelHandle')
   const rise = smooth((p - 1) / 0.626),
     brown = smooth((p - 1.235) / 0.537)
   const h = 0.151 + 0.251 * rise,
@@ -908,7 +881,13 @@ function bake(m: Model, p: number) {
   const crust = lerp(lerp(cream, '#f9b34d', rise), '#ac440f', brown)
   m.shape('loaf', 0, y, z, width, h, depth, crust, 'linen')
   m.mark(
-    out > 0 ? 'Baked loaf' : brown > 0.15 ? 'Browning crust' : rise > 0 ? 'Dough rising' : 'Soft dough',
+    out > 0
+      ? 'Baked loaf'
+      : brown > 0.15
+        ? 'Browning crust'
+        : rise > 0
+          ? 'Dough rising'
+          : 'Soft dough',
     0,
     y + 0.5 * h,
     z,

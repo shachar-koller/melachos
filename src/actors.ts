@@ -99,21 +99,19 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
         (y + 0.055 + 0.293 * h) * (1 - f) +
         (0.092 + 0.12 * noise(j + 8)) * f +
         0.19 * Math.sin(Math.PI * f)
-      m.shape('tuft', x, cy, z, size, size * 0.95, size, j % 4 ? '#f4ebd5' : '#e6d9ba', 'linen', a)
-      if (m.detail)
-        for (let k = 0; k < 3; k++)
-          m.shape(
-            'bud',
-            x + size * 0.31 * Math.sin(a + k * 2),
-            cy + size * 0.28 * Math.cos(a + k * 2),
-            z + size * 0.241,
-            size * 0.5,
-            size * 0.52,
-            size * 0.53,
-            cream,
-            'linen',
-            k,
-          )
+      m.shape(
+        'woolLock',
+        x,
+        cy,
+        z,
+        size,
+        size * 0.95,
+        size,
+        j % 4 ? '#f4ebd5' : '#e6d9ba',
+        'linen',
+        a + 1.2 * (noise(j + 21) - 0.5),
+        0.7 * Math.sin(j * 3.7),
+      )
     }
   } else {
     // Keep the same constellation of spots on the animal and the loose sheet.
@@ -144,7 +142,7 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
       const a = j * 2.4,
         r = 0.108 * Math.sqrt(j / 16)
       m.shape(
-        'tuft',
+        'woolLock',
         X - 0.055 + r * Math.sin(a),
         Y + 0.193 - (0.044 * r) / 0.108,
         r * Math.cos(a),
@@ -215,43 +213,32 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
     }
     if (deer) {
       const z = 0.102 * r
-      rod(X - 0.038, Y + 0.113, z, X - 0.146, Y + 0.351, z * 1.74, 0.041, '#8e6b49', 'matte', 'twig')
+      const horn = '#ab8257'
+      m.curve(
+        [
+          [X - 0.04, Y + 0.115, z],
+          [X - 0.088, Y + 0.221, z * 1.35],
+          [X - 0.134, Y + 0.32, z * 1.68],
+        ],
+        0.037,
+        horn,
+        'matte',
+        12,
+      )
       rod(
-        X - 0.146,
-        Y + 0.351,
-        z * 1.74,
         X - 0.134,
-        Y + 0.48,
-        z * 2.15,
-        0.026,
-        '#c7a776',
-        'matte',
-        'twig',
-      )
-      rod(
-        X - 0.144,
         Y + 0.31,
-        z * 1.62,
-        X - 0.26,
-        Y + 0.406,
-        z * 2.25,
-        0.027,
-        '#b08e62',
+        z * 1.66,
+        X - 0.11,
+        Y + 0.485,
+        z * 2.15,
+        0.035,
+        '#d1ac78',
         'matte',
-        'twig',
+        'antler',
       )
-      rod(
-        X - 0.091,
-        Y + 0.219,
-        z * 1.4,
-        X + 0.031,
-        Y + 0.355,
-        z * 1.75,
-        0.025,
-        '#b08e62',
-        'matte',
-        'twig',
-      )
+      rod(X - 0.134, Y + 0.311, z * 1.66, X - 0.261, Y + 0.415, z * 2.25, 0.034, horn, 'matte', 'antler')
+      rod(X - 0.089, Y + 0.221, z * 1.35, X + 0.043, Y + 0.367, z * 1.78, 0.031, horn, 'matte', 'antler')
     }
   }
 }

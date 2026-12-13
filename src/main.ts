@@ -14,14 +14,18 @@ import '@fontsource-variable/nunito-sans/index.css'
 import './style.css'
 const el = (id: string) => document.getElementById(id)!
 const canvas = el('game') as HTMLCanvasElement
-const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+const renderer = new T.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+})
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 renderer.autoClear = false
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(72, 1, 0.04, 210)
 const tickWorld = world(scene),
-  { stage, tick: tickWorkshop, progress } = workshop(scene),
+  { playback, tick: tickWorkshop } = workshop(scene),
   player = avatar(scene),
   free = building(scene)
 const pos = new T.Vector3(0, 0, 12.95),
@@ -57,7 +61,6 @@ const hud = el('hud'),
   overlay = el('overlay')
 const saveKey = 'melachos.v1'
 const done = new Set<number>(JSON.parse(localStorage.getItem(saveKey) || '[]'))
-const states = lessons.map(() => 0)
 const keys = new Set<string>()
 let nearby: Lesson | undefined, target: Lesson | undefined, waypoint: Lesson | undefined
 let menu = '',
@@ -90,7 +93,7 @@ hud.innerHTML = `
    <div id="workArea"><svg id="workLeader" width="100%" height="100%"><path/><circle r="5"/></svg><b id="workLabel"></b>
    <div class="workTools"><button id="closer" aria-label="Zoom in">+</button><button id="farther" aria-label="Zoom out">−</button><button id="straight" aria-label="Reset view">⟲</button></div></div>
    <div class="workFoot panel"><div id="workStep"></div><div id="workText" aria-live="polite"></div>
-   <div class="workTime"><button id="workPlay" aria-label="Pause or replay action">Ⅱ</button><input type="range" id="workRange" min="0" max="1" step="0.001" aria-label="Move through the action"></div>
+   <div class="workTime"><button id="workPlay" aria-label="Pause">Ⅱ</button><input type="range" id="workRange" min="0" max="1" step="0.001" aria-label="Move through the action"></div>
    <div class="workActions"><button id="workLesson">Learn</button><button id="workNext"></button><button id="workDemo">Demo</button></div></div>
  </section>
  <div id="film"></div>
@@ -150,6 +153,12 @@ function project(l: Lesson, y: number) {
     visible: vector.z < 1 && vector.z > 0,
   }
 }
+function actionLabel(l: Lesson) {
+  const { goal, position, rate } = playback[l.i]
+  if (position === 2) return 'Reset'
+  if (goal === 2) return rate === 2 ? 'Playing at 2×' : 'Speed up to 2×'
+  return l.steps[goal]
+}
 function updateHUD() {
   renderMap(pos, yaw, done, destination())
   heading = ((((-yaw * deg + 180) % 360) + 360) % 360) - 180
@@ -199,20 +208,18 @@ function updateHUD() {
   }
   nearby = focus
   target = focus && distance(focus) < 4.45 ? focus : undefined
+  // Keep the small stitches and the two cord crossings in clear view.
+  el('cross').hidden = !!target && target.i >= 20 && target.i <= 22
   const prompt = el('prompt')
   if (touch) {
     el('inspect').hidden = !nearby
     el('closeUp').hidden = !target
   }
   hud.classList.toggle('at-table', !!target)
-  const playing = target && states[target.i] === 2 && progress(target.i) < 2
-  const action = target && (states[target.i] === 2 ? 'Replay' : target.steps[states[target.i]])
   const hint = target
     ? touch
-      ? playing
-        ? target.steps[progress(target.i) < 1 ? 0 : 1]
-        : action!
-      : (playing ? '' : '<b class="mouse"></b>' + action!) +
+      ? actionLabel(target)
+      : '<b class="mouse"></b>' + actionLabel(target) +
         ' <b class="mouse right"></b> Learn &nbsp; <kbd>Q</kbd> Close-up &nbsp; <kbd>V</kbd> Demo'
     : !active && !touch
       ? '<b class="mouse"></b> Click to explore'
@@ -222,7 +229,7 @@ function updateHUD() {
   let caption = ''
   if (target && !keys.has('KeyC')) {
     const i = target.i,
-      p = progress(i)
+      p = playback[i].position
     caption = p === 0 ? before[i] : p === 2 ? results[i] : observations[i][p <= 1 ? 0 : 1]
   }
   const message = caption ? '<span>' + caption + '</span>' + hint : hint
@@ -249,7 +256,13 @@ function updateHUD() {
   }
 }
 let ac: AudioContext | undefined
-function sound(freq = 450, duration = 0.09, volume = 0.046, delay = 0, type: OscillatorType = 'sine') {
+function sound(
+  freq = 450,
+  duration = 0.09,
+  volume = 0.046,
+  delay = 0,
+  type: OscillatorType = 'sine',
+) {
   if (muted || !ac) return
   const osc = ac.createOscillator(),
     gain = ac.createGain(),
@@ -345,7 +358,7 @@ function settings() {
  ]
    .map(([k, v]) => '<div>' + key(k) + ' ' + v + '</div>')
    .join('')}</div>
- <p>The gold diamond on the minimap marks the next melacha. Click once per step and walk around the table as it changes. Press Q for a close-up, Space to pause it, and Q again to return to the village.</p>
+ <p>The gold diamond on the minimap marks the next melacha. Click once per step. A third click during the action doubles its speed. After it finishes, click to reset and click again to start. Press Q for a close-up, Space to pause it, and Q again to return to the village.</p>
  <div class="actions"><button id="sound">Sound ${muted ? 'off' : 'on'}</button><button id="home">Return to spawn</button><button class="primary" id="resume">Resume</button></div>`,
   )
   el('sound').onclick = () => {
@@ -384,25 +397,23 @@ function inventory() {
   el('read').onclick = () => journal()
   el('resume').onclick = () => close()
 }
-const detailView = [4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30]
+const detailView = [
+  4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30,
+]
 function visit(l: Lesson) {
   toastUntil = 0
   // Fit the working surface inside a portrait view without leaving interaction range.
-  const range = detailView.includes(l.i) ? 2.19 : 3.06
+  const range = l.i >= 20 && l.i <= 22 ? 1.62 : detailView.includes(l.i) ? 2.19 : 3.06
   const distanceToTable = Math.max(range, Math.min(4.1, 1.64 / cam.aspect))
   pos.set(l.x + distanceToTable * l.face, 0, l.z)
   vy = 0
   yaw = (l.face * Math.PI) / 2
-  pitch =
-    l.i >= 15 && l.i <= 19
-      ? l.i === 15
-        ? -0.07
-        : 0
-      : detailView.includes(l.i)
-        ? -0.32
-        : l.i < 4 || (l.i >= 24 && l.i <= 26) || (l.i >= 33 && l.i <= 36)
-          ? -0.37
-          : -0.16
+  if (l.i >= 20 && l.i <= 22) pitch = -0.154
+  else if (l.i === 8) pitch = -0.365
+  else if (l.i >= 15 && l.i <= 19) pitch = l.i === 15 ? -0.07 : 0
+  else if (detailView.includes(l.i)) pitch = -0.32
+  else if (l.i < 4 || (l.i >= 24 && l.i <= 26) || (l.i >= 33 && l.i <= 36)) pitch = -0.37
+  else pitch = -0.16
   waypoint = undefined
   third = false
   target = l
@@ -423,8 +434,7 @@ function lesson(l: Lesson, back = '') {
   el('demo').onclick = () => demo(l)
   if (near) {
     el('practice').onclick = () => {
-      states[l.i] = 0
-      stage(l.i, 0)
+      playback[l.i].reset()
       visit(l)
     }
   } else {
@@ -474,8 +484,7 @@ function endFilm(complete: boolean) {
   hud.classList.remove('watch')
   film = undefined
   if (complete) {
-    states[l.i] = 2
-    stage(l.i, 2, 2)
+    playback[l.i].finishDemo()
     finish(l)
   }
   sceneChanged = true
@@ -485,23 +494,23 @@ const workRange = el('workRange') as HTMLInputElement
 let workPaused = false,
   workTime = 0
 workRange.oninput = () => {
+  if (!working) return
   workPaused = true
-  hold = 0
-  workProgress = workRange.valueAsNumber
+  playback[working.i].position = workRange.valueAsNumber
 }
 function toggleAction() {
   if (!working) return
-  if (workProgress === states[working.i]) {
-    workProgress = 0
+  const action = playback[working.i]
+  if (action.goal === 0 || action.position === 2) return use()
+  if (action.position === 1 && action.goal === 1) {
+    action.position = 0
     workPaused = false
   } else workPaused = !workPaused
-  hold = 0
+  workCaption(working)
 }
 el('workPlay').onclick = toggleAction
 let working: Lesson | undefined
-let workProgress = 0,
-  hold = 0,
-  captureVillage = false,
+let captureVillage = false,
   captionKey = ''
 function closeUp() {
   if (working) return leaveWork(true)
@@ -511,18 +520,16 @@ function closeUp() {
   working = l
   captureVillage = true
   hud.classList.add('working')
-  hud.querySelector('.workHead small')!.textContent = 'MELACHA ' + (l.i + 1) + ' / 39 · DRAG TO ROTATE'
+  hud.querySelector('.workHead small')!.textContent =
+    'MELACHA ' + (l.i + 1) + ' / 39 · DRAG TO ROTATE'
   hud.querySelector('.workHead strong')!.textContent = l.name + ' · ' + l.english
   captionKey = ''
-  workProgress = progress(l.i)
   workPaused = false
-  hold = 0
-  if (!states[l.i]) use()
+  if (!playback[l.i].goal && !done.has(l.i)) use()
   else workCaption(l)
 }
 function leaveWork(relock = false) {
   if (!working) return
-  stage(working.i, states[working.i], workProgress)
   working = undefined
   drag = -1
   hud.classList.remove('working')
@@ -530,27 +537,32 @@ function leaveWork(relock = false) {
   if (relock) lock()
 }
 function workCaption(l: Lesson) {
-  const goal = states[l.i]
-  const step = workProgress <= 1 ? 0 : 1
-  const complete = workProgress === 2
+  const { goal, position, rate } = playback[l.i]
+  const step = position <= 1 ? 0 : 1
+  const complete = position === 2
+  const idle = goal === 0
   if (workRange.max !== String(goal)) workRange.max = String(goal)
-  if (workRange.valueAsNumber !== workProgress) workRange.value = String(workProgress)
-  const id = [step, goal, complete, workPaused, workProgress === goal].join('/')
+  if (workRange.valueAsNumber !== position) workRange.value = String(position)
+  const id = [step, goal, rate, complete, workPaused, position === goal].join('/')
   if (captionKey === id) return
   captionKey = id
-  el('workPlay').textContent = workProgress === goal ? '↺' : workPaused ? '▶' : 'Ⅱ'
-  el('workStep').textContent = complete ? 'Result' : 'Step ' + (step + 1) + ' of 2 · ' + l.steps[step]
-  el('workText').textContent = complete ? results[l.i] : observations[l.i][step]
-  el('workNext').textContent = complete
-    ? 'Try again'
-    : goal === 1
-      ? l.steps[1] + ' →'
-      : workPaused
-        ? 'Continue'
-        : 'Pause'
-  el('workPlay').style.visibility = goal === 2 && !complete ? 'hidden' : 'visible'
+  workRange.disabled = idle
+  const play = el('workPlay')
+  const replayStep = goal === 1 && position === 1
+  play.textContent = complete || replayStep ? '↺' : idle || workPaused ? '▶' : 'Ⅱ'
+  play.title = complete ? 'Reset' : replayStep ? 'Replay step one' : idle || workPaused ? 'Play' : 'Pause'
+  play.setAttribute('aria-label', play.title)
+  el('workStep').textContent = complete
+    ? 'Result'
+    : idle ? 'Before' : 'Step ' + (step + 1) + ' of 2 · ' + l.steps[step]
+  el('workText').textContent = complete ? results[l.i] : idle ? before[l.i] : observations[l.i][step]
+  const next = el('workNext') as HTMLButtonElement
+  const boosted = rate === 2 && !complete
+  next.disabled = boosted && !workPaused
+  next.textContent = boosted && workPaused ? 'Continue at 2×' : actionLabel(l)
 }
 function workFrame(l: Lesson, dt: number) {
+  const action = playback[l.i]
   if (captureVillage) {
     renderer.clear()
     renderer.render(scene, cam)
@@ -558,15 +570,10 @@ function workFrame(l: Lesson, dt: number) {
     captureVillage = false
   } else if (!workPaused) {
     workTime += dt
-    if (hold > 0) hold -= dt
-    else if (workProgress < states[l.i]) {
-      const limit = workProgress < 1 ? 1 : 2
-      workProgress = Math.min(limit, workProgress + dt / 3.35)
-      if (workProgress === 1) hold = 0.65
-    }
+    action.advance(dt)
   }
   workCaption(l)
-  studio.practice(l, workProgress, workTime, sceneChanged)
+  studio.practice(l, action.position, workTime, sceneChanged)
 }
 el('workExit').onclick = () => leaveWork(true)
 el('workNext').onclick = () => use()
@@ -607,23 +614,14 @@ function use(right = false) {
     toast('Approach a marked station', 1.3)
     return
   }
-  if (!working && states[l.i] === 2 && progress(l.i) < 2) return
-  if (working && states[l.i] === 2 && workProgress < 2) {
-    toggleAction()
-    return
-  }
+  const action = playback[l.i]
+  const change = action.use()
   workPaused = false
+  if (working) workCaption(l)
+  if (change !== 'step') return
   if (slot !== l.tool) equip(l.tool, false)
   swing = 0
-  const n = (states[l.i] = (states[l.i] % 2) + 1)
-  if (working) {
-    if (n === 1) {
-      workProgress = 0
-      hold = 0.65
-      studio.resetView()
-    }
-    workCaption(l)
-  } else stage(l.i, n)
+  const n = action.goal
   if (l.i !== 25) sound(240 + n * 50, 0.2, 0.08, 0, 'triangle')
   toastUntil = 0
   if (n === 2) {
@@ -916,17 +914,20 @@ function view() {
 let last = performance.now()
 function run() {
   const now = performance.now(),
-    dt = Math.min(0.1, (now - last) * 0.001)
+    // Keep action timing at low frame rates while limiting physics steps and
+    // avoiding a jump to the result after the tab has been in the background.
+    elapsed = Math.min(0.25, (now - last) * 0.001),
+    dt = Math.min(0.1, elapsed)
   last = now
   clock += dt
   if (film) {
-    studio.render(dt, sceneChanged)
+    studio.render(elapsed, sceneChanged)
     sceneChanged = false
     requestAnimationFrame(run)
     return
   }
   if (working) {
-    workFrame(working, dt)
+    workFrame(working, elapsed)
     sceneChanged = false
     requestAnimationFrame(run)
     return
@@ -940,13 +941,13 @@ function run() {
   cam.updateProjectionMatrix()
   view()
   cam.updateMatrixWorld()
+  tickWorkshop(elapsed, clock, pos)
   if (!menu) {
     updateHUD()
     if (!target) free.aim(cam, pos, slot)
     else free.hide()
   }
   tickWorld(clock, pos)
-  tickWorkshop(dt, clock, pos)
 
   renderer.clear()
   renderer.render(scene, cam)
