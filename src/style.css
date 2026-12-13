@@ -890,8 +890,8 @@ nav {
   color: inherit;
 }
 .mapview {
-  background-size: 166.6667% 134.14634%;
-  background-position: 50% 53.57%;
+  background-size: 250% 171.875%;
+  background-position: 60.60606% 36.95652%;
   overflow: hidden;
 }
 .dot {
@@ -977,5 +977,57 @@ section.panel button {
   #prompt {
     max-width: 52vw;
     font-size: 12px;
+  }
+}
+
+/* Clear the lower part of the view when the player reaches a table. */
+#hud.at-table #tools,
+#hud.at-table #compass {
+  visibility: hidden;
+}
+#hud.at-table #prompt {
+  bottom: var(--margin);
+  width: min(610px, 58vw);
+  padding: 10px 14px;
+  background: #19181bed;
+}
+#prompt span {
+  display: block;
+  margin-bottom: 6px;
+  text-wrap: balance;
+  color: #ffdf94;
+}
+@media (max-width: 820px) {
+  #hud.at-table #prompt {
+    width: 64vw;
+  }
+}
+@media (pointer: coarse) {
+  #hud.at-table #prompt {
+    width: 96vw;
+    max-width: 96vw;
+    bottom: 6px;
+    padding: 6px 10px;
+  }
+}
+@media (pointer: coarse) {
+  #hud.at-table #mobile,
+  #hud.at-table #joystick {
+    bottom: 116px;
+  }
+  #hud.at-table #mobile {
+    gap: 5px;
+  }
+  #hud.at-table #mobile button {
+    padding: 7px 10px;
+  }
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  #hud.at-table #mobile,
+  #hud.at-table #joystick {
+    bottom: 16px;
+  }
+  #hud.at-table #prompt {
+    max-width: calc(100vw - 264px);
   }
 }

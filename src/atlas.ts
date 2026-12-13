@@ -3,48 +3,33 @@ import { noise } from './model'
 import type { Vector3 } from 'three'
 
 export const cottages = [
-  [10.4, -1.8],
-  [10, -12],
-  [-10, -23],
-  [6, -40],
-  [13, 24],
-  [-11, 24],
-  [-28, -2],
-  [29, -16],
+  [-15, -27],
+  [-17, 11],
+  [25, -14],
+  [26, 14],
+  [6, 32],
 ]
 export const trees = [
-  [-6, 13, 6],
-  [7.9, 10, 6.6],
-  [13, 2.3, 6.4],
-  [-14, -2, 7],
-  [-7, -17, 4.9],
-  [6, -18, 5.3],
-  [-9, -34, 6.6],
-  [13, -31, 6],
-  [0, -40, 7],
-  [28, 6, 6],
-  [-26, -15, 6],
-  [-13, 19, 5],
-  [9, 20, 4.7],
-  [6, 32, 5],
-  [-7, 29, 5],
-  [-16, 1, 6],
-  [15, 9, 5],
-  [-4.8, -30, 5],
-  [8, -29, 5],
-  [16, -21, 6],
-  [-15, 29, 5],
+  [-9, 15, 6],
+  [-12, 2, 5],
+  [-10, -20, 6],
+  [-8, -35, 5],
+  [10, -38, 5],
+  [14, -26, 7],
+  [22, -3, 6],
+  [23, 21, 6],
+  [2, 26, 5],
+  [13, 26, 5],
 ]
 const zones = [
-  [0, -15, -37, 15, 48],
-  [0, 0, -37, 10, 11],
-  [1, 0, -26, 24, 37],
-  [2, -26, -26, 11, 37],
-  [3, -8, 16.5, 16, 5],
-  [4, -8, 21.5, 16, 5],
-  [5, -8, 26.5, 16, 5],
-  [6, -8, 31.5, 8, 5],
-  [7, 0, 31.5, 8, 5],
+  [0, -6, -34.5, 6, 44],
+  [1, 0, -34.5, 6, 52],
+  [2, 8, -10.5, 6, 28],
+  [3, 14, -10.5, 6, 8],
+  [4, 14, -2.5, 6, 8],
+  [5, 14, 5.5, 6, 8],
+  [6, 14, 13.5, 6, 4],
+  [7, 14, 17.5, 6, 4],
 ]
 function chart() {
   const canvas = document.createElement('canvas')
@@ -71,17 +56,17 @@ function chart() {
       0.13 + noise(i + 3) * 0.18,
       i % 2 ? '#102d1510' : '#fffed71c',
     )
-  for (const x of [-21.7, 21.7]) rect(x - 1.2, -35, 2.4, 49, '#ead1a0')
-  for (const z of [-34, -5, 14]) rect(-23, z - 1.2, 46, 2.4, '#ead1a0')
-  rect(-1.4, -36, 2.8, 75, '#f7deb0')
-  for (let i = 0; i < 15; i++) rect(-12 + i * 0.5, -3, 0.3, 12, '#c68d2b')
+  rect(-1.5, -36, 3, 59, '#f7deb0')
+  rect(12.5, -12, 3, 35, '#f7deb0')
+  rect(0, 17.5, 14, 3, '#f7deb0')
+  for (let i = 0; i < 9; i++) rect(-10 + i * 0.5, -1, 0.3, 9, '#c68d2b')
   for (const [x, z] of cottages) {
     rect(x - 3.6, z - 3, 7.2, 6.5, '#583e33')
     rect(x - 3.5, z - 3, 3.5, 6, '#ac5838')
     rect(x, z - 3, 3.5, 6, '#dd925a')
   }
-  circle(-10, -12, 3, '#63482c')
-  circle(-10, -12, 2.5, '#c87945')
+  circle(-21, -12, 3, '#63482c')
+  circle(-21, -12, 2.5, '#c87945')
   for (const [x, z, h] of trees) {
     circle(x, z, h * 0.49, '#435534')
     circle(x - 0.42, z - 0.6, h * 0.4, '#637d38')
@@ -92,7 +77,7 @@ function chart() {
 const chartImage = chart()
 export function fullMap(pos: Vector3, yaw: number, area: number, done: Set<number>, next?: Lesson) {
   const place = (x: number, z: number) =>
-    'left:' + ((x + 33) / 66) * 100 + '%;top:' + ((z + 40) / 82) * 100 + '%;'
+    'left:' + ((x + 15) / 44) * 100 + '%;top:' + ((z + 38) / 64) * 100 + '%;'
   return `<div class="mapview" style="background-image:url(${chartImage.toDataURL('image/jpeg', 0.88)})">
  ${lessons.map((l) => `<button title="${l.name}" class="dot ${l.area === area ? 'here' : ''} ${next === l ? 'goal' : ''}" data-index="${l.i}" style="${place(l.x, l.z)}--hue:${colors[l.area]}">${done.has(l.i) ? '✓' : l.i + 1}</button>`).join('')}
  <b style="${place(pos.x, pos.z)}transform:rotate(${-yaw}rad)">▲</b></div>`

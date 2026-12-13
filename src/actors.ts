@@ -5,14 +5,29 @@ const umber = '#5a3830',
   cream = '#f1e4cc',
   skin = '#b1774d'
 export const clamp = (v: number) => Math.max(0, Math.min(1, v))
-export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0) {
+export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, breath = 0) {
   const oval = m.oval.bind(m),
     rod = m.rod.bind(m)
-  const coat = deer ? '#a26437' : '#d8ba94'
+  const coat = deer ? '#a26437' : '#b98a65'
   const down = clamp(pose),
     still = clamp(pose - 1)
   const y = (deer ? 0.92 : 0.69) - (deer ? 0.58 : 0.39) * down
   const dark = deer ? '#673a20' : umber
+  if (m.detail) {
+    const w = deer ? 2.77 : 2.28
+    m.shape('round', 0, -0.055, deer ? 0.27 : 0.17, w, 0.105, deer ? 2.64 : 1.78, '#71462d', 'wood')
+    m.shape(
+      'round',
+      0,
+      -0.013,
+      deer ? 0.27 : 0.17,
+      w - 0.036,
+      0.033,
+      deer ? 2.6 : 1.74,
+      '#5d7454',
+      'linen',
+    )
+  }
   // Hindquarters, chest and four articulated legs.
   for (const k of [-1, 1])
     for (const r of [-1, 1]) {
@@ -22,50 +37,53 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0) {
       const joint = x + (k === 1 ? 0.012 : -0.09) + 0.24 * bend * down,
         ankle = x - 0.007 * bend + 0.22 * down
       const knee = y * 0.48
-      oval(x, y - 0.09, z, 0.274, 0.43, 0.19, coat, k * 0.23)
-      rod(x, y - 0.07, z, joint, knee, z, 0.144, coat, 'matte', 'twig')
-      oval(joint, knee, z, 0.084, 0.12, 0.09, dark)
-      rod(joint, knee, z, ankle, 0.106, z, 0.074, coat, 'matte', 'twig')
-      oval(ankle + 0.033, 0.066, z, 0.118, 0.094, 0.083, black, 0.28)
+      rod(x, y + 0.058, z * 0.78, joint, knee, z, k === 1 ? 0.187 : 0.224, coat, 'matte', 'haunch')
+      oval(joint, knee, z, 0.075, 0.099, 0.084, coat)
+      rod(joint, knee, z, ankle, 0.106, z, 0.081, coat, 'matte', 'pastern')
+      m.shape('hoof', ankle + 0.028, 0.059, z, 0.126, 0.105, 0.082, black, 'matte', -0.12)
     }
-  oval(0, y - 0.06, 0, 1.18, 0.5, 0.48, deer ? '#e4c19c' : cream)
-  oval(-0.46, y + 0.03, 0, 0.46, 0.49, 0.425, coat)
+  oval(0, y - 0.084, 0, 1.05, 0.436, 0.45, deer ? '#e4c19c' : cream)
   oval(-0.657, y + 0.116, -0.01, 0.135, 0.265, 0.125, cream, -0.57)
-  oval(0, y + 0.032, 0, 1.31, 0.554, 0.55, peel > 0 ? '#934537' : coat)
+  // The chest and its markings expand together. A neutral model underneath
+  // the removable coat keeps the separation diagram non-graphic.
+  const rise = deer ? breath * 0.061 : 0
+  if (deer) oval(0, y + 0.032 + rise / 2, 0, 1.31, 0.554 + rise, 0.55 + rise, peel ? '#c8ae8d' : coat)
+  else m.shape('flank', 0, y, 0, 1, 1, 1, coat, 'linen')
   if (peel > 0) {
     m.skin = (u, v) => {
-      const theta = 2.72 * v - 1.25
+      const theta = 3.02 * v - 1.32
       const across = 2 * u - 1
-      const open = clamp(peel * 1.36 - v * 1.62)
+      const open = clamp((peel - v * 1.31) / 0.69)
       const lift = open * open * (3 - 2 * open)
-      const settle = clamp((peel - 1 - 0.37 * v) / 0.63)
-      const w = 0.565 + 0.055 * Math.sin(v * 12) + 0.028 * Math.cos(v * 27)
+      const settle = clamp((peel - 1.24) / 0.76)
+      const w = 0.55 + 0.066 * Math.cos(v * Math.PI * 4) - 0.035 * Math.cos(v * Math.PI * 8)
       const x = w * across
-      const radius = 0.287 * Math.sqrt(1 - (x / 0.662) ** 2)
+      const radius = 0.29 * Math.sqrt(1 - (x / 0.666) ** 2)
       const height = y + 0.032 + radius * Math.sin(theta)
-      const arc = Math.sin(lift * Math.PI) * 0.239
+      const arc = Math.sin(lift * Math.PI)
       return [
-        x - 0.154 * lift,
+        x * (1 + 0.12 * lift) - 0.154 * lift,
         height * (1 - lift) +
-          lift * (0.028 + (0.333 + 0.052 * Math.cos(across * 4)) * (1 - settle)) +
-          arc,
-        radius * Math.cos(theta) * (1 - lift) + lift * (1.056 - 0.62 * v),
+          lift * (0.035 + (0.29 + 0.052 * Math.cos(across * 4)) * (1 - settle)) +
+          arc * 0.39,
+        radius * Math.cos(theta) * (1 - lift) + lift * (1.225 - 0.79 * v) + arc * 0.09,
       ]
     }
-    for (let j = 0; j < 46; j++) {
-      const u = noise(j) * 0.82 + 0.09,
-        v = noise(100 + j) * 0.493 + 0.392
-      const [x, h, z] = m.skin(u, v)
-      oval(x, h + 0.005, z + 0.005 * (1 - clamp(peel - 1)), 0.038, 0.014, 0.021, '#f7dcb2')
-    }
-    if (m.detail)
-      for (let j = 0; j < 332; j++) {
-        const [x, h, z] = m.skin(noise(334 + j), noise(j))
-        rod(x, h, z, x + 0.023, h + 0.008, z + 0.006, 0.003, j % 2 ? coat : '#8b4b2c')
+    for (const end of [0, 1]) {
+      const edge: [number, number, number][] = []
+      const side: [number, number, number][] = []
+      for (let j = 0; j <= 40; j++) {
+        edge.push(m.skin(j / 40, end))
+        side.push(m.skin(end, j / 40))
       }
-    m.mark(peel === 2 ? 'Detached hide' : 'Lifting hide', ...m.skin(0.45, 0.14))
+      m.stroke(edge, end ? 0.017 : 0.034, '#ffe1ae')
+      m.stroke(side, 0.016, '#efc289')
+    }
+    m.mark(peel === 2 ? 'Detached hide' : 'Lifting hide', ...m.skin(0.45, 0))
   }
   if (!deer) {
+    // Collect the clipped fleece beside the sheep, clear of its feet.
+    m.shape('round', -0.25, 0.019, 0.59, 1.12, 0.038, 0.46, '#235365', 'cloth')
     for (let j = 0; j < 292; j++) {
       const a = j * 2.4,
         t = -1 + (2 * j) / 292,
@@ -76,12 +94,12 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0) {
       const f = clamp((shorn - at) / 0.09)
       const size = (0.131 + noise(j) * 0.087) * (1 - f * 0.52)
       const x = 0.623 * t * (1 - f) + (0.74 * noise(j + 9) - 0.62) * f
-      const z = 0.275 * Math.cos(a) * s * (1 - f) + (0.39 + 0.23 * noise(j + 2)) * f
+      const z = 0.275 * Math.cos(a) * s * (1 - f) + (0.48 + 0.23 * noise(j + 2)) * f
       const cy =
         (y + 0.055 + 0.293 * h) * (1 - f) +
-        (0.067 + 0.12 * noise(j + 8)) * f +
-        0.14 * Math.sin(Math.PI * f)
-      m.shape('bud', x, cy, z, size, size * 0.95, size, j % 4 ? '#f4ebd5' : '#e6d9ba', 'linen', a)
+        (0.092 + 0.12 * noise(j + 8)) * f +
+        0.19 * Math.sin(Math.PI * f)
+      m.shape('tuft', x, cy, z, size, size * 0.95, size, j % 4 ? '#f4ebd5' : '#e6d9ba', 'linen', a)
       if (m.detail)
         for (let k = 0; k < 3; k++)
           m.shape(
@@ -97,35 +115,104 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0) {
             k,
           )
     }
-  } else if (!peel)
-    for (const r of [-1, 1])
-      for (let j = 0; j < 25; j++) {
-        const x = noise(j) * 0.85 - 0.45,
-          h = noise(51 + j) * 0.137 + 0.064
-        oval(
-          x,
-          y + h + 0.032,
-          r * 0.275 * Math.sqrt(1 - (x / 0.655) ** 2 - (h / 0.277) ** 2),
-          0.037,
-          0.022,
-          0.016,
-          '#f5daae',
-        )
+  } else {
+    // Keep the same constellation of spots on the animal and the loose sheet.
+    for (let j = 0; j < 30; j++) {
+      const u = 0.11 + (j % 10) * 0.083 + 0.039 * noise(j)
+      const v = 0.47 + Math.floor(j / 10) * 0.106 + 0.078 * noise(j + 31)
+      const size = 0.035 + 0.023 * noise(j + 71)
+      if (m.skin) {
+        const [x, h, z] = m.skin(u, v)
+        oval(x, h + 0.005, z + 0.005 * (1 - clamp(peel - 1)), size, 0.023, 0.029, cream)
+      } else {
+        const x = (2 * u - 1) * 0.55
+        const radius = Math.sqrt(1 - (x / 0.655) ** 2)
+        const theta = 3.02 * v - 1.32
+        const h = y + 0.032 + rise / 2 + (0.277 + rise / 2) * radius * Math.sin(theta)
+        for (const r of [-1, 1])
+          oval(x, h, r * (0.275 + rise / 2) * radius * Math.cos(theta), size, 0.028, 0.021, cream)
       }
+    }
+  }
   const X = 0.593 + down * 0.168 + still * 0.05,
     Y = y + (deer ? 0.627 : 0.373) - down * 0.29 - still * 0.29
-  rod(0.381, y + 0.03, 0, X, Y, 0, 0.349, coat, 'matte', 'twig')
+  rod(0.344, y - 0.041, 0, X - 0.014, Y + 0.016, 0, 0.409, coat, 'linen', 'neck')
   oval(0.426, y + 0.093, 0, 0.405, 0.496, 0.39, coat, -0.23)
-  oval(X, Y, 0.002, 0.37, 0.338, 0.292, coat, -0.19)
-  oval(X + 0.144, Y - 0.065, 0.007, 0.35, 0.209, 0.196, coat, -0.44)
-  oval(X + 0.19, Y - 0.149, 0.003, 0.246, 0.102, 0.162, cream, -0.37)
-  oval(X + 0.29, Y - 0.121, 0.006, 0.132, 0.102, 0.166, black, -0.46)
+  m.shape(deer ? 'doe' : 'ewe', X, Y, 0, 1, 1, 1, coat, 'linen')
+  if (!deer)
+    for (let j = 0; j < 16; j++) {
+      const a = j * 2.4,
+        r = 0.108 * Math.sqrt(j / 16)
+      m.shape(
+        'tuft',
+        X - 0.055 + r * Math.sin(a),
+        Y + 0.193 - (0.044 * r) / 0.108,
+        r * Math.cos(a),
+        0.124,
+        0.103,
+        0.103,
+        cream,
+        'linen',
+        a,
+      )
+    }
+  const nose = X + (deer ? 0.321 : 0.28)
+  oval(nose, Y - 0.1, 0, 0.083, 0.066, 0.14, black, -0.33)
   for (const r of [-1, 1]) {
-    oval(X - 0.092, Y + 0.112, 0.17 * r, 0.132, 0.283, 0.084, coat, 0.67, 0, r * 0.86)
-    oval(X - 0.058, Y + 0.125, 0.19 * r, 0.067, 0.193, 0.045, '#c18976', 0.63, 0, r * 0.93)
-    oval(X + 0.076, Y + 0.025, 0.131 * r, 0.083, 0.059, 0.026, dark, -0.28)
-    oval(X + 0.081, Y + 0.031, 0.144 * r, 0.048, still > 0.65 ? 0.008 : 0.042, 0.026, black)
-    if (still < 0.65) oval(X + 0.092, Y + 0.038, 0.156 * r, 0.011, 0.011, 0.008, '#fffaf1')
+    oval(nose + 0.03, Y - 0.095, r * 0.043, 0.017, 0.014, 0.025, '#130f0e', -0.33)
+    m.curve(
+      [
+        [nose - 0.117, Y - 0.144, 0.085 * r],
+        [nose - 0.057, Y - 0.152, 0.082 * r],
+        [nose + 0.007, Y - 0.142, 0.058 * r],
+      ],
+      0.008,
+      dark,
+    )
+    const angle = deer ? 0.71 : 1.22
+    m.shape(
+      'ear',
+      X - 0.089,
+      Y + 0.113,
+      0.17 * r,
+      0.143,
+      0.315,
+      0.099,
+      coat,
+      'matte',
+      angle,
+      0,
+      r * 0.86,
+    )
+    m.shape(
+      'ear',
+      X - 0.061,
+      Y + 0.116,
+      0.194 * r,
+      0.09,
+      0.223,
+      0.063,
+      '#c78271',
+      'matte',
+      angle,
+      0,
+      r * 0.86,
+    )
+    if (deer && still >= 0.65) {
+      m.curve(
+        [
+          [X + 0.036, Y + 0.035, 0.158 * r],
+          [X + 0.078, Y + 0.019, 0.152 * r],
+          [X + 0.117, Y + 0.035, 0.138 * r],
+        ],
+        0.014,
+        black,
+      )
+    } else {
+      oval(X + 0.076, Y + 0.025, 0.144 * r, 0.083, 0.059, 0.026, dark, -0.28)
+      oval(X + 0.081, Y + 0.031, 0.154 * r, 0.048, still > 0.65 ? 0.008 : 0.042, 0.026, black)
+      if (still < 0.65) oval(X + 0.092, Y + 0.038, 0.166 * r, 0.011, 0.011, 0.008, '#fffaf1')
+    }
     if (deer) {
       const z = 0.102 * r
       rod(X - 0.038, Y + 0.113, z, X - 0.146, Y + 0.351, z * 1.74, 0.041, '#8e6b49', 'matte', 'twig')
@@ -141,7 +228,18 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0) {
         'matte',
         'twig',
       )
-      rod(X - 0.144, Y + 0.31, z * 1.62, X - 0.26, Y + 0.406, z * 2.25, 0.027, '#b08e62', 'matte', 'twig')
+      rod(
+        X - 0.144,
+        Y + 0.31,
+        z * 1.62,
+        X - 0.26,
+        Y + 0.406,
+        z * 2.25,
+        0.027,
+        '#b08e62',
+        'matte',
+        'twig',
+      )
       rod(
         X - 0.091,
         Y + 0.219,
@@ -155,33 +253,6 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0) {
         'twig',
       )
     }
-  }
-  if (still > 0.1) oval(X - 0.081, Y - 0.064, 0.123, 0.029, 0.159, 0.05, '#852321', -0.18)
-  if (still > 0 && still < 0.93) {
-    const v = still / 0.93
-    m.shape(
-      'round',
-      X - 0.204 + v * 0.386,
-      Y - 0.061,
-      0.19,
-      0.38,
-      0.059,
-      0.012,
-      '#c3c9cb',
-      'steel',
-      -0.11,
-    )
-    rod(
-      X - 0.55 + v * 0.386,
-      Y - 0.025,
-      0.19,
-      X - 0.38 + v * 0.386,
-      Y - 0.042,
-      0.19,
-      0.078,
-      umber,
-      'wood',
-    )
   }
 }
 export function avatar(parent: T.Scene) {

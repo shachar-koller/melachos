@@ -3,48 +3,49 @@ import { observations, type Lesson } from './lessons'
 import { drawStation } from './workshop'
 import { clamp } from './actors'
 import './study.css'
+import { results } from './guide'
 
 // Height of focus, subject width and height, camera elevation, detail magnification.
 const framing = [
-  [0.34, 2.55, 1.86, 46, 1.36],
-  [0.32, 2.57, 1.86, 49, 1.2],
-  [0.63, 2.65, 1.94, 22, 1.14],
-  [0.4, 2.53, 1.7, 48, 1.29],
-  [1.14, 2.27, 1.46, 42, 1.28],
+  [0.29, 2.58, 1.94, 46, 1.14],
+  [0.24, 2.65, 1.91, 49, 1.1],
+  [0.52, 2.65, 2.05, 24, 1.07],
+  [0.29, 2.56, 1.76, 48, 1.14],
+  [1.13, 2.36, 1.69, 54, 1.09],
   [1.35, 2.32, 1.63, 23, 1.02],
-  [1.08, 2.18, 1.46, 57, 1.15],
-  [1.27, 1.98, 1.47, 31, 1.19],
-  [1.34, 2.04, 1.53, 26, 1.24],
-  [1.32, 2.05, 1.54, 39, 1.19],
-  [1.37, 2.08, 1.45, 13, 1.26],
-  [0.68, 2.45, 1.65, 21, 1.06],
-  [1.33, 1.82, 1.45, 27, 1.16],
-  [1.16, 2.02, 1.4, 49, 1.25],
-  [1.33, 1.82, 1.45, 27, 1.16],
-  [1.41, 1.88, 1.37, 18, 1.17],
-  [1.71, 2.2, 1.79, 8, 1.1],
-  [1.76, 2.2, 1.78, 29, 2.45],
+  [1.16, 2.26, 1.64, 52, 1.06],
+  [1.13, 2.24, 1.66, 55, 1.08],
+  [1.34, 2.04, 1.72, 29, 1.15],
+  [1.42, 2.05, 1.57, 39, 1.09],
+  [1.37, 2.08, 1.58, 11, 1.19],
+  [0.67, 2.45, 1.95, 21, 1.03],
+  [1.48, 1.82, 1.48, 27, 1.09],
+  [1.246, 1.88, 1.34, 34, 1.17],
+  [1.48, 1.82, 1.48, 27, 1.09],
+  [1.53, 2.04, 1.42, 12, 1.09],
+  [1.71, 2.29, 1.94, 8, 1.02],
+  [1.76, 2.2, 1.81, 23, 2.07],
   [1.64, 2.22, 1.81, 11, 1.5],
   [1.64, 2.22, 1.81, 11, 1.56],
   [1.03, 2.17, 1.15, 69, 1.52],
   [1.03, 2.17, 1.15, 69, 1.38],
   [1.135, 1.96, 1.46, 48, 1.59],
   [1.05, 1.96, 1.43, 53, 1.43],
-  [0.84, 3.23, 2.55, 32, 1],
-  [0.9, 2.41, 2.31, 12, 1.28],
-  [0.38, 2.5, 1.82, 39, 1.08],
-  [1.08, 2.26, 1.5, 50, 1.17],
+  [0.73, 3.59, 3.38, 47, 1.01],
+  [0.93, 2.41, 2.39, 12, 1.17],
+  [0.38, 2.59, 2.06, 43, 1.05],
+  [1.14, 2.32, 1.78, 43, 1.09],
   [1.09, 2.17, 1.52, 48, 1.17],
   [1.08, 2.21, 1.43, 54, 1.29],
   [1.08, 2.24, 1.46, 56, 1.18],
-  [1.51, 2.16, 1.48, 8, 1.05],
-  [1.51, 2.16, 1.48, 8, 1.05],
-  [0.81, 3.73, 2.65, 22, 1.12],
-  [0.81, 3.73, 2.65, 22, 1.12],
-  [0.56, 2.12, 1.49, 27, 1.14],
-  [0.56, 2.12, 1.49, 27, 1.14],
-  [1.68, 2.14, 1.95, 18, 1.23],
-  [1.37, 2.46, 1.48, 26, 1.12],
+  [1.63, 2.24, 1.82, 8, 1.06],
+  [1.63, 2.24, 1.82, 8, 1.06],
+  [0.84, 3.85, 2.75, 22, 1.03],
+  [0.84, 3.85, 2.75, 22, 1.03],
+  [0.77, 2.32, 1.94, 24, 1.03],
+  [0.77, 2.32, 1.94, 24, 1.03],
+  [1.58, 2.2, 1.88, 23, 1.13],
+  [1.51, 2.46, 1.83, 25, 1.04],
 ]
 const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 const get = (id: string) => document.getElementById(id)!
@@ -97,10 +98,38 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     tilt = 0,
     dirty = true,
     showLabels = true
-  let pointer = 0,
+  let pointer = -1,
     x = 0,
     y = 0
   const root = get('film')
+
+  // In the game the two actions are driven by the player. Keep the camera,
+  // lighting, model detail and pointing labels identical to the demonstration.
+  const village = document.createElement('canvas')
+  village.width = 96
+  village.height = 64
+  const backdrop = new T.CanvasTexture(village)
+  backdrop.colorSpace = T.SRGBColorSpace
+  const backdropPaint = village.getContext('2d')!
+  function frameVillage() {
+    backdropPaint.drawImage(renderer.domElement, 0, 0, village.width, village.height)
+    backdropPaint.filter = 'blur(2.5px)'
+    backdropPaint.drawImage(village, -6, -4, 108, 72)
+    backdropPaint.filter = 'none'
+    backdropPaint.fillStyle = '#101e26a6'
+    backdropPaint.fillRect(0, 0, village.width, village.height)
+    backdrop.needsUpdate = true
+    scene.background = backdrop
+    resetView()
+    showLabels = true
+    pointer = -1
+    lastStation = -1
+  }
+  function orbit(horizontal: number, vertical: number) {
+    rotate -= horizontal * 0.008
+    tilt += vertical * 0.008
+    dirty = true
+  }
   function pause(value: boolean) {
     paused = value
     get('pause').textContent = value ? '▶' : 'Ⅱ'
@@ -116,6 +145,8 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     dirty = true
   }
   function open(l: Lesson) {
+    pointer = -1
+    scene.background = bg
     lesson = l
     phase = -1
     speed = 1
@@ -129,12 +160,26 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
    </div>
    <div id="modelPane" aria-label="Drag to rotate, scroll to zoom"><div class="gesture">Drag to rotate · Use + and − to zoom</div><svg id="leader" width="100%" height="100%"><path/><circle r="5"/></svg><b id="callout"></b></div>
    <div id="cameraTools"><button id="zoomPlus" title="Zoom in">+</button><button id="zoomMinus" title="Zoom out">−</button><button id="resetView" title="Reset view">⟲</button><button id="labels" title="Toggle labels" aria-pressed="true">Aa</button></div>
-   <div id="transport"><div class="chapter"></div><span></span>
+   <div id="transport"><div class="compare">
+   <button id="before" title="Pause at the start">Before</button>
+   <div class="chapter"></div>
+   <button id="after" title="Pause on the result">After</button></div><span></span>
    <div class="scrub"><button id="restart" title="Replay from start">↺</button><button id="pause">Ⅱ</button>
    <input aria-label="Demo timeline" id="timeline" type="range" min="0" max="${length}" step="0.01" value="0">
    <output></output><button id="speed" title="Change playback speed">1×</button></div></div>`
     pause(false)
-    get('pause').onclick = () => pause(!paused)
+    get('pause').onclick = () => {
+      if (time === length) seek(0)
+      pause(!paused)
+    }
+    get('before').onclick = () => {
+      pause(true)
+      seek(0)
+    }
+    get('after').onclick = () => {
+      pause(true)
+      seek(length)
+    }
     get('skip').onclick = () => onExit(false)
     get('restart').onclick = () => {
       seek(0)
@@ -170,14 +215,13 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     }
     pane.onpointermove = (e) => {
       if (e.pointerId !== pointer) return
-      rotate -= (e.clientX - x) * 0.008
-      tilt += (e.clientY - y) * 0.008
+      orbit(e.clientX - x, e.clientY - y)
       x = e.clientX
       y = e.clientY
       dirty = true
     }
     pane.onlostpointercapture = () => {
-      pointer = 0
+      pointer = -1
     }
   }
   function magnify(factor: number) {
@@ -185,7 +229,7 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     dirty = true
   }
   function keyboard(code: string) {
-    if (code === 'Space') pause(!paused)
+    if (code === 'Space') get('pause').click()
     if (code === 'ArrowLeft' || code === 'ArrowRight') {
       pause(true)
       seek(time + (code === 'ArrowRight' ? 1 : -1))
@@ -213,39 +257,82 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     root.querySelector<HTMLElement>('.gesture')!.hidden =
       time > 4.4 || zoom !== 1 || rotate !== 0 || tilt !== 0
     const i = lesson.i
-    const step = time < 4.8 ? 0 : time < 11.2 ? 1 : 2
+    const step = time < 4.8 ? 0 : time < 11.2 ? 1 : time < 16.3 ? 2 : 3
     if (step !== phase) {
       phase = step
-      root.querySelector('.chapter')!.textContent = step
-        ? 'Step ' + step + ' of 2   ·   ' + lesson.steps[step - 1]
-        : 'Overview'
-      root.querySelector('span')!.textContent = step ? observations[i][step - 1] : lesson.info
+      root.querySelector('.chapter')!.textContent =
+        step === 3
+          ? 'Result'
+          : step
+            ? 'Step ' + step + ' of 2   ·   ' + lesson.steps[step - 1]
+            : 'Overview'
+      root.querySelector('span')!.textContent =
+        step === 3 ? results[i] : step ? observations[i][step - 1] : lesson.info
     }
     const progress = clamp((time - 5.1) / 4.85) + clamp((time - 11.45) / 4.85)
-    // Only fire and smoke move independently while a step is held.
-    if (lastStation !== i || lastProgress !== progress || i === 35 || i === 36) {
-      model = drawStation(subject, i, progress, time, true)
-      lastProgress = progress
-      lastStation = i
-    }
     const range = get('timeline') as HTMLInputElement
     range.value = String(time)
     range.style.setProperty('--played', (time / length) * 100 + '%')
     root.querySelector('output')!.textContent = labelTime(time) + ' / 0:18'
-    const pane = get('modelPane'),
-      rect = pane.getBoundingClientRect()
+    const detail = smooth((time - 3.2) / 2.5) * (1 - smooth((time - 16.3) / 1.7))
+    paintStation(i, progress, time, detail, false)
+  }
+
+  function practice(l: Lesson, progress: number, animationTime: number, resized: boolean) {
+    const i = l.i
+    if (
+      !dirty &&
+      !resized &&
+      lastStation === i &&
+      lastProgress === progress &&
+      i !== 35 &&
+      i !== 36 &&
+      i !== 25
+    )
+      return
+    dirty = false
+    const close = smooth(progress * 2.5) * (1 - smooth((progress - 1.68) / 0.32))
+    paintStation(i, progress, animationTime, close, true)
+  }
+
+  function paintStation(
+    i: number,
+    progress: number,
+    animationTime: number,
+    detail: number,
+    playing: boolean,
+  ) {
+    // Fire, smoke and breathing continue while a step is held.
+    if (
+      lastStation !== i ||
+      lastProgress !== progress ||
+      i === 35 ||
+      i === 36 ||
+      (i === 25 && progress < 1.64)
+    ) {
+      model = drawStation(subject, i, progress, animationTime, true)
+      lastProgress = progress
+      lastStation = i
+    }
+    const rect = get(playing ? 'workArea' : 'modelPane').getBoundingClientRect()
     const [height, w, h, angle, gain] = framing[i]
-    const detail = smooth((time - 3.2) / 2.5) * (1 - 0.55 * smooth((time - 16.2) / 1.8))
+
     const aim = new T.Vector3(0, height, 0)
+    if (i === 17) aim.set(-0.06, 1.74, 0.15 * detail)
+    if (i === 12 || i === 14) aim.y -= 0.18 * Math.sin((progress * Math.PI) / 2)
     if (i === 25) aim.set(0.21 * detail, height - 0.46 * smooth(progress), 0)
-    if (i === 26) aim.z = 0.45 * smooth(progress)
+    if (i === 26) aim.z = 0.55 * smooth(progress)
     if (i === 24) aim.z = 0.49 * (1 - progress * 0.5)
     if (i === 37) aim.x = 0.24 * detail
-    if (i === 11) aim.y -= 0.18 * clamp(progress - 1)
+    if (i === 11) aim.y -= 0.085 * clamp(progress - 1)
     if (i === 8) aim.y += 0.1 * Math.sin(progress * Math.PI * 0.5)
-    if (i === 10) aim.z = 0.24
-    const yaw = rotate + (0.16 - 0.32 * smooth(time / length)) * (i === 24 ? 2 : 1)
-    const phi = T.MathUtils.clamp((angle * Math.PI) / 180 + tilt, 0.035, 1.53)
+    if (i === 10) aim.z = 0.24 + 0.35 * smooth((progress - 1.71) / 0.29)
+    const yaw =
+      rotate +
+      (i === 17 ? 0.58 * detail + 0.35 * smooth(progress - 1) : 0) +
+      0.12 * (1 - detail) * (i === 24 ? 2 : 1)
+    const elevation = angle + (i === 10 ? 14 * smooth((progress - 1.71) / 0.29) : 0)
+    const phi = T.MathUtils.clamp((elevation * Math.PI) / 180 + tilt, 0.035, 1.53)
     const framingHeight = Math.max(
       (h * innerHeight) / (rect.height * 0.95),
       (w * innerHeight) / (rect.width * 0.9),
@@ -268,17 +355,21 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
     )
     camera.updateMatrixWorld()
     const note = model.note,
-      tag = get('callout'),
-      svg = get('leader')
+      tag = get(playing ? 'workLabel' : 'callout'),
+      svg = get(playing ? 'workLeader' : 'leader')
     tag.hidden = svg.hidden = !showLabels || !note
     if (note && showLabels) {
       const point = new T.Vector3(...note.at).project(camera)
       const px = ((1 + point.x) * innerWidth) / 2,
         py = ((1 - point.y) * innerHeight) / 2 - rect.top
       tag.textContent = note.name
-      const right = note.side === 'right' || px < 32 + tag.offsetWidth
+      const right = note.side === 'right' || px < 48 + tag.offsetWidth
       const tx = right ? rect.width - tag.offsetWidth - (innerWidth > 700 ? 95 : 16) : 16
-      const ty = T.MathUtils.clamp(py - rect.height * 0.22, 4, rect.height - tag.offsetHeight - 4)
+      const ty = T.MathUtils.clamp(
+        Math.min(py - rect.height * 0.22, rect.height * 0.12),
+        4,
+        rect.height - tag.offsetHeight - 4,
+      )
       const start = right ? tx : tx + tag.offsetWidth,
         end = ty + tag.offsetHeight / 2
       tag.style.transform = 'translate(' + tx + 'px,' + ty + 'px)'
@@ -289,11 +380,15 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
       circle.setAttribute('cx', String(px))
       circle.setAttribute('cy', String(py))
       tag.hidden = svg.hidden =
-        py < 0 || py > rect.height || px < 0 || px > innerWidth || Math.abs(start - px) < 24
+        py < 0 ||
+        py > rect.height ||
+        px < 0 ||
+        px > innerWidth ||
+        (Math.abs(start - px) < 24 && Math.abs(end - py) < tag.offsetHeight)
     }
     svg.style.display = tag.hidden ? 'none' : 'block'
     renderer.clear()
     renderer.render(scene, camera)
   }
-  return { open, render, keyboard }
+  return { open, render, keyboard, frameVillage, practice, orbit, magnify, resetView }
 }

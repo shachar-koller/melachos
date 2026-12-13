@@ -3,7 +3,7 @@ const rows = [
   [
     'Zoreia',
     'Planting',
-    'Sowing gives a seed a place to grow. The Gemara groups planting a tree and sowing grain under the same av melacha.',
+    'Planting means putting a seed in the ground so it can grow. The planting happens now, even though the shoot appears much later.',
     'Sow the seeds',
     'Cover the seeds',
     1,
@@ -11,7 +11,7 @@ const rows = [
   [
     'Choresh',
     'Plowing',
-    'Why does sowing come first in the Mishnah? The Gemara describes a practice in Eretz Yisrael of plowing after sowing. Making a furrow improves the soil for growth.',
+    'Plowing prepares the ground for planting. Watch the tool loosen the hard soil and leave a groove called a furrow.',
     'Break the soil',
     'Dig a furrow',
     2,
@@ -35,15 +35,15 @@ const rows = [
   [
     'Dash',
     'Threshing',
-    'Threshing frees kernels from the stalks and husks they grew in. Bits of chaff still mix with the grain.',
-    'Thresh the stalks',
-    'Free the kernels',
+    'Each head of wheat holds edible kernels inside papery husks. Threshing knocks the kernels free.',
+    'Strike the wheat heads',
+    'Release the last kernels',
     3,
   ],
   [
     'Zoreh',
     'Winnowing',
-    'Moving air carries light chaff away. The heavy kernels fall back onto the table.',
+    'Winnowing uses moving air to separate grain from chaff, the light bits of husk left after threshing.',
     'Toss the grain',
     'Let the wind carry off the chaff',
     3,
@@ -51,7 +51,7 @@ const rows = [
   [
     'Boreir',
     'Selecting',
-    'Here the hand removes unwanted stones from grain. Compare how the wind separates in Zoreh and a sieve separates in Merakeid. Shabbos 74a discusses selection for immediate use.',
+    'Selecting means separating things that are mixed together. Here a hand picks stones out of grain. In winnowing, wind does the separating.',
     'Pick out a stone',
     'Remove the remaining stones',
     0,
@@ -59,15 +59,15 @@ const rows = [
   [
     'Tochein',
     'Grinding',
-    'A mill crushes grain into smaller particles. The fine powder it produces is flour.',
-    'Turn the millstone',
+    'Grinding breaks large pieces into tiny ones. Watch the same kernels go from grain to fragments to flour.',
+    'Crack the kernels',
     'Grind into flour',
     0,
   ],
   [
     'Merakeid',
     'Sifting',
-    'A sieve sorts particles by size. Fine flour passes through its mesh while coarse bran stays above.',
+    'Sifting separates a mixture by size. Bran is the coarse outer layer of the grain. Its flakes are too large to pass through the mesh.',
     'Lift the sieve',
     'Sift the flour',
     0,
@@ -83,7 +83,7 @@ const rows = [
   [
     'Ofeh',
     'Baking',
-    'The Mishkan workers cooked dye ingredients. Why list baking? Rav Pappa explains that the Mishnah follows the order of making bread, Sidura d’Pas.',
+    'Baking uses heat to turn soft dough into bread. Cooking other foods also belongs to this category.',
     'Load the oven',
     'Bake the loaf',
     0,
@@ -108,8 +108,8 @@ const rows = [
     'Menapeitz',
     'Combing',
     'Combing untangles clumps of wool and lines up the fibers so they can be spun.',
-    'Separate the clumps',
-    'Comb the fibers',
+    'Comb the right half',
+    'Comb the left half',
     5,
   ],
   [
@@ -123,7 +123,7 @@ const rows = [
   [
     'Toveh',
     'Spinning',
-    'Twisting loose fibers together makes a thread long and strong enough to weave.',
+    'Spinning twists short, loose wool fibers into a single long thread. The twist helps the fibers grip one another so the thread holds together.',
     'Twist the fibers',
     'Wind the thread',
     5,
@@ -131,7 +131,7 @@ const rows = [
   [
     'Meisach',
     'Warping',
-    'The lengthwise threads on a loom are called the warp. They must be stretched tight before weaving.',
+    'Warping means stretching threads tightly between the bars of a loom. These lengthwise threads are called the warp.',
     'Stretch the first threads',
     'Complete the warp',
     5,
@@ -139,7 +139,7 @@ const rows = [
   [
     'Oseh Batei Nirin',
     'Making heddles',
-    'Heddles are loops that lift selected warp threads. They open a path for the crosswise thread.',
+    'A heddle is a loop around a thread on the loom. Pulling the loops separates some threads from the others so a new thread can pass through.',
     'Make a loop',
     'Form a second loop',
     5,
@@ -147,7 +147,7 @@ const rows = [
   [
     'Oreig',
     'Weaving',
-    'The crosswise thread passes over and under the warp. Repeating this pattern makes cloth.',
+    'Weaving turns separate threads into cloth. A shuttle carries a thread across the upright threads, passing over one and under the next.',
     'Pass the shuttle',
     'Weave another row',
     5,
@@ -163,7 +163,7 @@ const rows = [
   [
     'Kosheir',
     'Tying',
-    'The Gemara describes those who caught the chilazon tying and untying nets. Here a lasting knot joins two cords.',
+    'Tying makes a lasting knot. Follow the two ends as they cross and tighten together.',
     'Cross the cords',
     'Tie a lasting knot',
     0,
@@ -171,7 +171,7 @@ const rows = [
   [
     'Matir',
     'Untying',
-    'The catchers of the chilazon also untied knots. Here undoing the lasting knot lets the two cords come apart.',
+    'Untying undoes a lasting knot. Watch the ends move back through the knot until the cords separate.',
     'Loosen the knot',
     'Separate the cords',
     0,
@@ -179,7 +179,7 @@ const rows = [
   [
     'Tofeir',
     'Sewing',
-    'The Mishnah specifies two stitches. The Gemara asks how they hold in place and explains that the ends are tied so the stitches last.',
+    'Sewing joins pieces of fabric with thread. Watch two stitches cross the seam and the ends get secured so they cannot slip out.',
     'Make one stitch',
     'Add the second stitch and secure it',
     5,
@@ -187,7 +187,7 @@ const rows = [
   [
     'Koreia',
     'Tearing',
-    'The Mishnah describes tearing in order to sew two stitches. The Gemara gives the example of a damaged curtain being opened for repair.',
+    'Tearing opens the cloth so it can be repaired. Here the tear makes room for two new stitches.',
     'Open the seam',
     'Tear along the join',
     4,
@@ -203,7 +203,7 @@ const rows = [
   [
     'Shocheit',
     'Slaughtering',
-    'The Mishnah describes slaughtering the captured deer. Shmuel identifies netilas neshama, taking life. Rav also counts Tzoveia where the red color is desired. Removing the hide is a separate melacha, Mafshit.',
+    'The deer has already been trapped. This melacha is taking an animal’s life. Removing the hide is a separate activity.',
     'Bring the captured deer to rest',
     'Slaughter the deer',
     0,
@@ -219,7 +219,7 @@ const rows = [
   [
     'Me’abeid',
     'Tanning',
-    'Salt helps preserve a hide. The Gemara counts salting and tanning as one av melacha and includes Mesarteit, ruling lines, in the count of 39.',
+    'Tanning treats an animal skin so it will keep instead of spoiling. Here salt helps preserve the hide.',
     'Salt the hide',
     'Finish the treatment',
     0,
@@ -251,7 +251,7 @@ const rows = [
   [
     'Koseiv',
     'Writing',
-    'The Mishnah specifies two letters. Rabbi Yose describes marks on the boards of the Mishkan that identified which boards belonged together.',
+    'Writing creates meaningful marks. Here two Hebrew letters appear, starting on the right.',
     'Write the first letter',
     'Add a second letter',
     0,
@@ -283,7 +283,7 @@ const rows = [
   [
     'Mechabeh',
     'Extinguishing',
-    'Putting out a flame stops combustion. One historical example was extinguishing a burning log to make charcoal.',
+    'Extinguishing means putting out a fire. Here the flame is put out to turn the burning wood into charcoal.',
     'Dampen the fire',
     'Extinguish the embers',
     0,
@@ -307,7 +307,7 @@ const rows = [
   [
     'Hotza’ah',
     'Transferring',
-    'Follow one parcel through three parts of Hotza’ah. It is lifted in a reshus hayachid, carried into a reshus harabim, and set down there. The model assumes the street qualifies as a public domain.',
+    'Transferring means moving an object between domains. Here a parcel goes from a private home to a public street, even though the parcel itself stays the same.',
     'Lift the parcel at home',
     'Carry it out and set it down',
     0,
@@ -356,18 +356,15 @@ const sources =
 export const items = ['Hand', 'Seeds', 'Hoe', 'Wheat', 'Shears', 'Wool', 'Hammer', 'Stone', 'Field book']
 export const lessons = rows.map(([name, english, info, first, last, tool], i) => {
   const area = [11, 24, 31, 33, 35, 37, 38, 39].findIndex((end) => i < end)
+  // Walk north past bread, turn around for cloth, then cross to the second lane.
   const [x, z, face] =
-    i < 9
-      ? [-2.8, 7.5 - i * 5, 1]
-      : i < 11
-        ? [2.85, -32.5 + (i - 9) * 5, -1]
-        : i < 18
-          ? [2.9, 6.5 - (i - 11) * 5, -1]
-          : i < 24
-            ? [19, -17.5 + (i - 18) * 5, 1]
-            : i < 31
-              ? [-19, 7.5 - (i - 24) * 5, -1]
-              : [i % 2 ? -2.8 : 2.8, 19 + Math.floor((i - 31) / 2) * 5, i % 2 ? 1 : -1]
+    i < 11
+      ? [-2.8, 7.5 - i * 4, 1]
+      : i < 24
+        ? [2.8, -32.5 + (i - 11) * 4, -1]
+        : i < 31
+          ? [11.2, 15.5 - (i - 24) * 4, 1]
+          : [16.8, -8.5 + (i - 31) * 4, -1]
   return {
     i,
     name,
@@ -389,7 +386,7 @@ export type Lesson = (typeof lessons)[number]
 // distinct from the player's two prompts and from the linked source text.
 export const observations = [
   [
-    'The seed enters the earth. Sowing is the melacha even before a shoot appears.',
+    'Follow a golden seed from the bowl into the soil. Planting happens now, before anything sprouts.',
     'Time passes in the model. The green shoots show what the sowing was meant to achieve.',
   ],
   [
@@ -397,130 +394,151 @@ export const observations = [
     'The groove left behind is a furrow. The earth is now better suited to growing a crop.',
   ],
   [
-    'The stalks are detached from their source of growth.',
+    'Watch the base of each stalk. The cut leaves a short stump rooted in the ground.',
     'Only stubble remains rooted. Gathering the cut stalks is a separate step.',
   ],
   [
     'The loose stalks come together in the field where they grew.',
-    'A single sheaf now holds the gathered harvest.',
+    'The twine holds the gathered stalks together in a bundle called a sheaf.',
   ],
   [
-    'The kernels start out enclosed in the ears of grain.',
-    'Threshing releases the kernels. Separating them from loose chaff comes next.',
+    'Watch each strike. Golden kernels jump out of the pale husks that held them.',
+    'Look at the bare stalks. The kernels are free, but bits of husk are still mixed in.',
   ],
   [
-    'The grain and husks rise together into the air.',
-    'The breeze carries light husks away while the denser kernels fall back.',
+    'The toss lifts the pale husks along with the heavier golden kernels.',
+    'The kernels fall back into the bowl. The wind carries the husks onto the green mat.',
   ],
   [
-    'The stones and kernels lie together in one mixture.',
+    'Follow the dark stone as the fingers pick it out and leave the grain in place.',
     'Here the unwanted stones are picked out by hand, leaving the grain behind.',
   ],
   [
-    'The rotating stone crushes whole kernels.',
-    'Look beside the millstone for the fine flour that has collected.',
+    'The first pass cracks each kernel into several coarse pieces.',
+    'On the return pass, watch the broken pieces become fine flour behind the roller.',
   ],
   [
     'Notice the coarse bran mixed into the flour above the mesh.',
     'The fine flour falls through. The larger pieces of bran stay in the sieve.',
   ],
-  ['Water moistens the dry flour.', 'Mixing binds separate particles into one mass of dough.'],
   [
-    'Heat begins to change the soft dough.',
-    'The loaf holds its shape. The Mishkan parallel is cooking dye ingredients.',
+    'Watch the water collect in the hollow. The flour around the edge is still loose.',
+    'Each turn of the spoon draws more flour into the water. The damp clumps stick together.',
   ],
   [
-    'Watch the fleece separate from the living sheep.',
-    'The newly shorn wool still needs to be cleaned and combed.',
+    'The wooden paddle slides a flat piece of pale dough between the hot coals.',
+    'The dough swells in the heat. Watch the cuts on top widen as a brown crust forms.',
   ],
-  ['The dirty fibers soak in the water.', 'The dirt washes out of the wool. The blue dye comes later.'],
-  ['The comb draws the tangled fibers apart.', 'The straightened fibers now lie alongside one another.'],
   [
-    'The white wool goes into a bath of blue dye.',
+    'Follow the shears across the sheep’s back. The clipped wool falls onto the mat.',
+    'Watch the last tufts come off the sides. The wool can now be collected and washed.',
+  ],
+  [
+    'Watch the brown specks come off the wool as it soaks.',
+    'The water has turned muddy. The lifted wool is clean.',
+  ],
+  [
+    'The fleece is clean but still tangled. Follow the teeth as they draw the curls out to the right.',
+    'The comb lifts and draws out the other half. Look for fibers running in the same direction.',
+  ],
+  [
+    'Follow the combed wool into the dye. The lowest fibers turn blue first.',
     'The dye stays in the fibers when the wool comes out.',
   ],
   [
-    'The fibers twist together to make thread.',
-    'The thread winds around the spindle as one continuous strand.',
+    'Watch the spindle turn. The twist travels up the blue fibers and draws them into one thread.',
+    'The thread is already spun. Now it winds around the wooden spindle for storage.',
   ],
   [
-    'The first lengthwise threads stretch between the loom beams.',
+    'Follow the spool up and down. Each turn around a peg pulls another length of yarn tight.',
     'This taut set of threads is the warp. It will support the crosswise threads.',
   ],
   [
-    'The first loop holds a warp thread.',
-    'The Mishnah counts two heddles. They let the weaver lift selected threads.',
+    'Follow the red loop around the first gold thread. Watch that thread move forward.',
+    'The second loop pulls another gold thread forward. The blue dots trace the gap a shuttle can pass through.',
   ],
   [
-    'The shuttle takes a thread across the warp, alternating over and under.',
-    'The return pass reverses the pattern. Look for two new rows.',
+    'The shuttle carries red yarn through the gap. The upright threads close around it.',
+    'On the return trip, each upright thread switches sides. The orange row locks into the red one.',
   ],
   [
-    'A thread comes free from the flawed weave.',
-    'Two rows have been undone so the weaver can correct the fabric.',
+    'Follow the loose orange end. Pulling it frees the top row without cutting the upright threads.',
+    'Now the red row comes out. The upright threads are ready to weave again.',
   ],
-  ['The two cords cross as the knot begins.', 'The lasting knot joins the two cords.'],
+  [
+    'Follow the red end as it passes around the blue cord. One crossing is still loose.',
+    'The ends cross again and pull tight. The turns now hold each other in place.',
+  ],
   [
     'The knot loosens and the ends begin to move freely.',
-    'The cords are separate again. The net can now be adjusted.',
+    'The last crossing comes apart. Each cord is still whole.',
   ],
-  ['The first stitch crosses the seam.', 'Two stitches are now secured against unraveling.'],
   [
-    'Opening the damaged section makes a repair possible.',
+    'The needle comes up through one edge and down through the other. The gold thread follows.',
+    'The second stitch pulls the edges closer. A small knot keeps the thread from slipping back out.',
+  ],
+  [
+    'Watch the thread break along the join as the edges pull apart.',
     'The opening leaves room for two stitches. The purpose of the tear matters.',
   ],
   [
-    'The opening is still wide enough for the deer to escape.',
+    'The hoofprints show a way out. The moving gate still leaves an opening.',
     'Closing the last opening confines the deer where no further chase is needed.',
   ],
   [
-    'The deer is confined and still alive. Capturing it was Tzad.',
+    'The deer is already confined. Watch its chest rise and fall.',
     'Slaughter ends the deer’s life. This is netilas neshama. Its hide is still attached.',
   ],
   [
-    'The edge of the hide lifts away from the body.',
+    'Follow the pale edge of the skin as it lifts. The white spots move with it.',
     'The detached hide can now be treated and preserved.',
   ],
   [
-    'Salt covers the raw hide to preserve it.',
-    'The treated hide illustrates why the Gemara counts salting and tanning together.',
+    'The hide is turned over. Watch white salt crystals spread across its inner surface.',
+    'The color change stands for time passing as the salt helps preserve the skin.',
   ],
   [
-    'The first pass clears hair from part of the hide.',
-    'The remaining rough spots are gone, leaving a smooth surface.',
+    'Compare the smooth surface behind the scraper with the hairs still ahead.',
+    'Watch the hairs pile up in front of the scraper as it clears the last rough patches.',
   ],
   [
-    'The straightedge sets the position of the line.',
+    'The ruler slides over until its edge connects the two dark marks.',
     'The guide is visible on the leather before any cut is made.',
   ],
   [
-    'The line sets the width of the finished piece.',
+    'This piece of leather has been squared off. The white arrow shows how wide the strip needs to be.',
     'The strip separates along the measured line. Its exact width matters.',
   ],
   [
-    'The first letter, aleph, appears on the right.',
-    'Beis completes the pair. The Mishnah specifies writing two letters.',
+    'The quill leaves ink in the right-hand space. The strokes form aleph (א).',
+    'Beis (ב) goes to the left of aleph. Read the two letters from right to left.',
   ],
   [
-    'One letter disappears to make room for new writing.',
+    'The eraser clears the left letter. The green corners show where a new letter could go.',
     'The cleared area now has space for two letters.',
   ],
-  ['The first course establishes a fixed foundation.', 'The fitted courses form a permanent wall.'],
   [
-    'The top courses come down as part of the rebuilding plan.',
-    'The old wall has been removed so the site can be rebuilt.',
+    'The moving stone is gold. Watch it settle into the row on a thin layer of mortar.',
+    'Each stone in the middle row bridges a joint below it, holding the rows together.',
   ],
   [
-    'The flame diminishes as the fire is put out.',
+    'Watch the gold stones lift out of the upper rows and return to the side piles.',
+    'The dashed outline shows where a replacement wall can go. Clearing this space is the purpose of taking the old wall down.',
+  ],
+  [
+    'Water shrinks the flames. Look for embers still glowing between the logs.',
     'The flame is out. The dark wood represents the charcoal being produced.',
   ],
-  ['A new flame appears among the logs.', 'More fuel increases the existing fire.'],
   [
-    'Look for the rough projection on the top edge.',
-    'The last blow finishes the stone and makes it ready for use.',
+    'A small flame touches the sticks. Look for a new flame on the wood itself.',
+    'The extra log catches. Increasing an existing fire is also kindling.',
+  ],
+  [
+    'Look for daylight under the gold ruler. A bump on the stone tilts one end up.',
+    'The bump breaks off. The straightedge now rests flat across the top.',
   ],
   [
     'Akirah means lifting the parcel from its resting place in the private domain.',
-    'The parcel crosses the boundary. Hanachah means setting it down in the public domain.',
+    'Follow the parcel through the doorway. Setting it down in the public street is called hanachah.',
   ],
 ]

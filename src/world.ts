@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { Model } from './model'
-import { animal } from './actors'
 import { trees, cottages } from './atlas'
 import { nature } from './nature'
 export const obstacles: number[][] = []
@@ -101,7 +100,7 @@ export function world(scene: T.Scene) {
     box('board', x + 2.18, 7.37, z - 0.88, 0.98, 0.21, 0.94, '#7b452f')
   }
   b.bake(scene)
-  const x = -10.22,
+  const x = -21.22,
     z = -11.87
   solid(x, z, 6.18, 6.18)
   box('taper', x, 4.62, z, 6.33, 9.24, 6.33, cream, 'mill')
@@ -167,13 +166,8 @@ export function world(scene: T.Scene) {
         for (const y of [0.398, 0.86]) beam(X + l / 2, y, Z + k / 2, 0.08 + l, 0.14, 0.08 + k, oak)
     }
   }
-  for (const u of [-4.3, 4.3]) {
-    fence(u, 3.32, 4)
-    fence(u, -21, 7)
-    fence(u > 0 ? u : u - 8, 11.32, 4, true)
-  }
-  fence(12.3, 3.32, 4)
-  for (const w of [18, 28, 38]) for (const u of [-16, 7]) fence(u, w, 4, true)
+  fence(-5.2, -1, 5)
+  fence(-15, 21, 4, true)
   function lamp(x: number, z: number) {
     solid(x, z, 0.32, 0.32)
     const X = x - Math.sign(x) * 0.636
@@ -187,24 +181,9 @@ export function world(scene: T.Scene) {
     box('disk', X, 2.109, z, 0.41, 0.087, 0.41, '#312a28', 'steel')
     for (const r of [-1, 1]) rod(X + r * 0.17, 2.108, z, X + r * 0.17, 2.563, z, 0.025, '#30251e')
   }
-  for (const w of [4, -2, -18, -29, 23, 33]) lamp(w === 4 ? 3.85 : -3.7, w)
-  for (const u of [-17, 17]) for (const w of [11, -10, -26]) lamp(u, w)
+  for (const x of [-5, 5]) for (const z of [-34, -15, 10]) lamp(x, z)
+  for (const x of [9, 19]) lamp(x, -11)
   b.bake(scene)
-  const flock = [
-    [5.5, 7.86],
-    [7.61, 5],
-    [9.4, 9],
-    [-8, 19],
-    [13, 18],
-    [-14, -8],
-  ].map(([x, z]) => {
-    const g = new T.Group()
-    animal(b, false)
-    b.bake(g)
-    g.position.set(x, 0, z)
-    scene.add(g)
-    return g
-  })
   return (t: number, pos: T.Vector3) => {
     rotor.rotation.z = 0.56 + t * 0.087
     tick(t, pos)
@@ -212,6 +191,5 @@ export function world(scene: T.Scene) {
       Z = Math.round(pos.z)
     sun.position.set(X - 21, 28, Z + 13)
     sun.target.position.set(X, 0, Z)
-    flock.forEach((g, i) => (g.rotation.y = -2.36 + Math.sin(i + t * 0.51) * 0.46))
   }
 }

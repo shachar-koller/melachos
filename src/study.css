@@ -65,7 +65,7 @@
 #modelPane:active {
   cursor: grabbing;
 }
-#callout {
+:is(#callout, #workLabel) {
   position: absolute;
   top: 0;
   left: 0;
@@ -78,7 +78,7 @@
   font-size: clamp(13px, 1.5vw, 18px);
   line-height: 1.3;
 }
-#leader {
+:is(#leader, #workLeader) {
   position: absolute;
   inset: 0;
   overflow: visible;
@@ -88,7 +88,7 @@
   filter: drop-shadow(0 1px 2px #080c12);
   pointer-events: none;
 }
-#leader circle {
+:is(#leader, #workLeader) circle {
   fill: #ffcb58;
   stroke: white;
 }
@@ -204,7 +204,7 @@
     font-size: 12px;
     margin-top: 4px;
   }
-  #callout {
+  :is(#callout, #workLabel) {
     font-size: 12px;
     padding: 4px 8px;
   }
@@ -254,5 +254,199 @@
 @media (max-height: 540px) {
   #modelPane .gesture {
     display: none;
+  }
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+#film .compare button {
+  min-height: 30px;
+  padding: 5px 12px;
+  font-size: 14px;
+}
+#transport .compare .chapter {
+  margin: 0;
+}
+@media (max-width: 520px), (max-height: 540px) {
+  #film .compare button {
+    min-height: 28px;
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+  #transport .compare .chapter {
+    letter-spacing: normal;
+  }
+}
+#work,
+#hud.working > :not(#work) {
+  display: none !important;
+}
+#hud.working #work {
+  display: flex !important;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  background: linear-gradient(#0e191fc9, transparent 20%, transparent 74%, #0e191f8a);
+}
+.workHead,
+.workActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.workHead {
+  padding: clamp(8px, 2vh, 24px) 4vw 0;
+}
+.workHead small,
+#workStep {
+  color: var(--gold);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.workHead small {
+  font-size: clamp(10px, 1.2vw, 14px);
+}
+.workHead strong {
+  display: block;
+  font-size: clamp(17px, 3vw, 30px);
+  line-height: 1.15;
+}
+#workArea {
+  position: relative;
+  flex: 1;
+}
+.workTools {
+  position: absolute;
+  right: 2vw;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 5px;
+}
+#work button {
+  background: #162429dd;
+  border: 1px solid #e0d5a570;
+  border-radius: 6px;
+  padding: 7px 13px;
+  font-weight: 850;
+  font-size: clamp(13px, 1.6vw, 17px);
+}
+#workExit {
+  white-space: nowrap;
+}
+#work .workTools button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  font-size: 22px;
+}
+.workFoot {
+  width: min(760px, 96vw);
+  align-self: center;
+  text-align: center;
+  padding: 10px 16px;
+  margin-bottom: 2vh;
+  font-size: clamp(15px, 2vw, 19px);
+}
+#workStep {
+  font-size: 0.88em;
+}
+#workText {
+  line-height: 1.27;
+  margin: 5px auto 11px;
+  min-height: 2.54em;
+  text-wrap: balance;
+}
+#work #workNext {
+  background: #ffda83;
+  color: #312115;
+  min-width: 44%;
+}
+
+@media (max-width: 560px), (max-height: 520px) {
+  .workFoot {
+    padding: 6px;
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+  #work button {
+    padding: 6px;
+  }
+  .workActions {
+    gap: 4px;
+  }
+  #workText {
+    margin: 3px auto 6px;
+  }
+  #work .workTools button {
+    width: 31px;
+    height: 31px;
+  }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .workHead small {
+    display: none;
+  }
+  .workHead strong {
+    font-size: 18px;
+  }
+  .workFoot {
+    width: 97vw;
+    display: grid;
+    grid-template-columns: 1fr 38%;
+    column-gap: 10px;
+  }
+  .workActions {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  #workText {
+    margin: 0;
+  }
+}
+.workTime {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 7px;
+}
+#work .workTime button {
+  width: 35px;
+  height: 27px;
+  padding: 0;
+  line-height: 1;
+}
+#workRange {
+  flex: 1;
+  pointer-events: auto;
+  accent-color: #ffcf58;
+  cursor: ew-resize;
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .workActions {
+    grid-row: 1/4;
+  }
+  .workTime {
+    margin: 0;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  .workTools {
+    display: flex;
+    top: auto;
+    bottom: 12px;
+    right: 50%;
+    transform: translateX(50%);
+    gap: 10px;
+  }
+  #work .workTools button {
+    width: 40px;
+    height: 38px;
   }
 }

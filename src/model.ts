@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { Strands } from './strand'
+import { forms } from './sculpt'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 const urls = import.meta.glob<string>('./textures/*.webp', {
@@ -59,6 +61,7 @@ export const paint = {
   }),
   steel: new T.MeshStandardMaterial({ metalness: 0.38, roughness: 0.35 }),
   light: new T.MeshBasicMaterial(),
+  vapor: new T.MeshBasicMaterial({ transparent: true, opacity: 0.15, depthWrite: false }),
   leaf: new T.MeshLambertMaterial({ side: T.DoubleSide }),
 }
 const lathe = (points: number[][], n = 48) =>
@@ -67,19 +70,7 @@ const lathe = (points: number[][], n = 48) =>
     n,
   )
 const geometry = {
-  flame: lathe(
-    [
-      [0, -0.5],
-      [0.32, -0.48],
-      [0.49, -0.36],
-      [0.5, -0.23],
-      [0.32, 0.036],
-      [0.167, 0.197],
-      [0.096, 0.345],
-      [0, 0.5],
-    ],
-    12,
-  ),
+  ...forms,
   bowl: lathe([
     [0, 0],
     [0.23, 0],
@@ -117,23 +108,6 @@ const geometry = {
     [0.46, 0.5],
     [0.46, -0.5],
   ]),
-  jug: lathe([
-    [0, 0],
-    [0.33, 0],
-    [0.35, 0.08],
-    [0.48, 0.31],
-    [0.5, 0.47],
-    [0.44, 0.6],
-    [0.23, 0.79],
-    [0.24, 0.91],
-    [0.31, 0.95],
-    [0.31, 1],
-    [0.255, 1],
-    [0.18, 0.9],
-    [0.17, 0.75],
-    [0.32, 0.44],
-    [0, 0.22],
-  ]),
   ball: new T.SphereGeometry(0.5, 14, 10),
   pebble: new T.IcosahedronGeometry(0.5, 0),
   bud: new T.IcosahedronGeometry(0.5, 1),
@@ -150,6 +124,15 @@ const geometry = {
 }
 type Form = keyof typeof geometry
 type Material = keyof typeof paint
+const shaded = new Map<Material, T.Material>()
+function tintedMaterial(mat: Material) {
+  if (!shaded.has(mat)) {
+    const material = paint[mat].clone()
+    material.vertexColors = true
+    shaded.set(mat, material)
+  }
+  return shaded.get(mat)!
+}
 type Instance = { matrix: T.Matrix4; color: T.Color }
 const up = new T.Vector3(0, 1, 0)
 const obj = new T.Object3D()
@@ -160,9 +143,15 @@ export class Model {
   mark(name: string, x: number, y: number, z: number, side = 'left') {
     if (this.detail) this.note = { name, at: [x, y, z], side }
   }
+  private strands = new Map<Material, Strands>()
   // Connected strokes for flexible parts like yarn and stems.
   stroke(points: Point[], diameter: number, color: string, mat: Material = 'matte') {
-    for (let n = 1; n < points.length; n++) this.rod(...points[n - 1], ...points[n], diameter, color, mat)
+    if (points.length <= 2) {
+      if (points.length === 2) this.rod(...points[0], ...points[1], diameter, color, mat)
+      return
+    }
+    if (!this.strands.has(mat)) this.strands.set(mat, new Strands())
+    this.strands.get(mat)!.add(points, diameter, color)
   }
   curve(points: Point[], diameter: number, color: string, mat: Material = 'matte', segments = 24) {
     const spline = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
@@ -227,7 +216,7 @@ export class Model {
     ry = 0,
     rx = 0,
   ) {
-    this.shape('board', x, y, z, w, h, d, c, 'wood', rz, ry, rx)
+    this.shape('timber', x, y, z, w, h, d, c, 'wood', rz, ry, rx)
   }
   rod(
     x: number,
@@ -246,6 +235,43 @@ export class Model {
     obj.scale.set(size, axis.length(), size)
     obj.quaternion.setFromUnitVectors(up, axis.normalize())
     this.push(form, mat, c)
+  }
+  // Bend the Blender sheet in its rest coordinates. Each piece owns its
+  // position buffer, so two pieces can move independently along a seam.
+  private sheets: ((parent: T.Object3D) => void)[] = []
+  sheet(
+    name: string,
+    mat: 'cloth' | 'linen',
+    bend: (u: number, v: number, h: number, color: T.Color) => Point,
+  ) {
+    this.sheets.push((parent) => {
+      const id = 'sheet:' + name
+      let surface = parent.getObjectByName(id) as T.Mesh<T.BufferGeometry> | undefined
+      const rest = forms.sheet.attributes.position
+      if (!surface) {
+        const g = forms.sheet.clone()
+        g.setAttribute('color', new T.BufferAttribute(new Float32Array(3 * rest.count), 3))
+        surface = new T.Mesh(g, tintedMaterial(mat))
+        surface.name = id
+        surface.castShadow = surface.receiveShadow = true
+        parent.add(surface)
+      }
+      const g = surface.geometry,
+        { position, uv, color } = g.attributes
+      const tint = new T.Color()
+      for (let k = 0; k < rest.count; k++) {
+        const u = 0.5 - rest.getZ(k),
+          v = 0.5 + rest.getX(k),
+          h = 0.5 + rest.getY(k)
+        position.setXYZ(k, ...bend(u, v, h, tint))
+        color.setXYZ(k, tint.r, tint.g, tint.b)
+        uv.setXY(k, u, v)
+      }
+      position.needsUpdate = color.needsUpdate = uv.needsUpdate = true
+      g.computeVertexNormals()
+      g.computeBoundingSphere()
+      surface.visible = true
+    })
   }
   // A flexible skin needs connected triangles and shared normals across its folds.
   skin?: (u: number, v: number) => Point
@@ -286,11 +312,11 @@ export class Model {
         }
         mesh = new T.InstancedMesh(
           geometry[form],
-          paint[mat],
+          geometry[form].hasAttribute('color') ? tintedMaterial(mat) : paint[mat],
           update ? Math.ceil(data.length * 1.2) : data.length,
         )
         mesh.name = id
-        mesh.castShadow = cast && mat !== 'light'
+        mesh.castShadow = cast && mat !== 'light' && mat !== 'vapor'
         mesh.receiveShadow = true
         parent.add(mesh)
       }
@@ -307,6 +333,12 @@ export class Model {
     previous.forEach((mesh) => (mesh.visible = false))
     if (update) for (const mesh of parent.children) mesh.visible = this.batches.has(mesh.name)
     if (this.skin || update) this.updateSkin(parent)
+    this.strands.forEach((batch, mat) =>
+      batch.bake(parent, 'strand:' + mat, tintedMaterial(mat), this.detail ? 10 : 6),
+    )
+    this.strands.clear()
+    for (const updateSheet of this.sheets) updateSheet(parent)
+    this.sheets.length = 0
     this.batches.clear()
   }
 }

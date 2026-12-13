@@ -1,3 +1,4 @@
+import { before, results } from './guide'
 import { studyPlayer } from './study'
 import { fullMap, minimap } from './atlas'
 import { colors, areaInfo } from './lessons'
@@ -5,9 +6,9 @@ import { building } from './build'
 import * as T from 'three'
 import { world, obstacles } from './world'
 import { workshop } from './workshop'
-import { Blocks } from './blocks'
+
 import { avatar, hands } from './actors'
-import { lessons, items, areas, type Lesson } from './lessons'
+import { lessons, observations, items, areas, type Lesson } from './lessons'
 import { img } from './icons'
 import '@fontsource-variable/nunito-sans/index.css'
 import './style.css'
@@ -20,7 +21,7 @@ renderer.autoClear = false
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(72, 1, 0.04, 210)
 const tickWorld = world(scene),
-  { stage, tick: tickWorkshop } = workshop(scene),
+  { stage, tick: tickWorkshop, progress } = workshop(scene),
   player = avatar(scene),
   free = building(scene)
 const pos = new T.Vector3(0, 0, 12.95),
@@ -34,8 +35,8 @@ const light = new T.DirectionalLight('#ffefd3', 2.27)
 light.position.set(-3, 4, 1)
 handScene.add(light)
 const equipModel = hands(hand)
-let yaw = innerWidth / innerHeight < 0.81 ? 0.4 : 0,
-  pitch = -0.015,
+let yaw = innerWidth / innerHeight < 0.81 ? 0.45 : 0.14,
+  pitch = -0.09,
   third = false,
   clock = 0,
   bob = 0,
@@ -84,8 +85,16 @@ hud.innerHTML = `
  <div id="tools" class="panel">${items.map((name, i) => '<button data-item="' + i + '" title="' + name + '">' + img(i) + '<small>' + (i + 1) + '</small></button>').join('')}</div>
  <div id="left"><button id="bag">${key('E')} Inventory</button><button id="pov">${key('Tab')} Perspective</button></div>
  <button id="help">${key('?')} Controls</button>
+ <section id="work">
+   <div class="workHead"><div><small></small><strong></strong></div><button id="workExit">Village ×</button></div>
+   <div id="workArea"><svg id="workLeader" width="100%" height="100%"><path/><circle r="5"/></svg><b id="workLabel"></b>
+   <div class="workTools"><button id="closer" aria-label="Zoom in">+</button><button id="farther" aria-label="Zoom out">−</button><button id="straight" aria-label="Reset view">⟲</button></div></div>
+   <div class="workFoot panel"><div id="workStep"></div><div id="workText" aria-live="polite"></div>
+   <div class="workTime"><button id="workPlay" aria-label="Pause or replay action">Ⅱ</button><input type="range" id="workRange" min="0" max="1" step="0.001" aria-label="Move through the action"></div>
+   <div class="workActions"><button id="workLesson">Learn</button><button id="workNext"></button><button id="workDemo">Demo</button></div></div>
+ </section>
  <div id="film"></div>
- ${touch ? '<div id="joystick"><b></b></div><div id="mobile"><button id="jump">↑</button><button id="use">Use</button><button id="learn">Learn</button></div>' : ''}
+ ${touch ? '<div id="joystick"><b></b></div><div id="mobile"><button id="jump">↑</button><button id="use">Use</button><button id="closeUp" hidden>Close-up</button><button id="inspect">Demo</button><button id="learn">Learn</button></div>' : ''}
 `
 const studio = studyPlayer(renderer, endFilm)
 const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#tools button'))
@@ -152,7 +161,7 @@ function updateHUD() {
     if (d > 8) continue
     const { x, y, visible } = project(l, l.i < 4 ? 0.35 : 1)
     if (!visible || x < 35 || x > innerWidth - 35 || y < 10 || y > innerHeight) continue
-    const rank = d + (Math.abs(x - innerWidth / 2) / innerWidth) * 7 + (done.has(l.i) ? 1.4 : 0)
+    const rank = d + (Math.abs(x - innerWidth / 2) / innerWidth) * 10
     if (rank < best) {
       focus = l
       best = rank
@@ -167,11 +176,15 @@ function updateHUD() {
     marker.style.left = Math.max(gap, Math.min(innerWidth - gap, x)) + 'px'
     const nearCrosshair = Math.abs(x - innerWidth / 2) < gap && y < innerHeight / 2 + 102
     const anchor = nearCrosshair ? Math.min(y, innerHeight / 2 - 23) : y
-    marker.style.top = Math.max(innerWidth < 821 ? 150 : 184, anchor) + 'px'
+    const inReach = distance(l) < 4.45
+    const minY = inReach && innerWidth > 670 ? 104 : innerWidth < 821 ? 150 : 184
+    marker.style.top = Math.max(minY, anchor) + 'px'
     const text =
       '<div class="panel">' +
       img(l.i === 0 ? 1 : l.tool || 8) +
       '<div>' +
+      (l.i + 1) +
+      ' · ' +
       l.name +
       '<small>' +
       l.english +
@@ -187,19 +200,37 @@ function updateHUD() {
   nearby = focus
   target = focus && distance(focus) < 4.45 ? focus : undefined
   const prompt = el('prompt')
+  if (touch) {
+    el('inspect').hidden = !nearby
+    el('closeUp').hidden = !target
+  }
+  hud.classList.toggle('at-table', !!target)
+  const playing = target && states[target.i] === 2 && progress(target.i) < 2
   const action = target && (states[target.i] === 2 ? 'Replay' : target.steps[states[target.i]])
   const hint = target
     ? touch
-      ? action!
-      : '<b class="mouse"></b>' + action! + ' <b class="mouse right"></b> Learn'
+      ? playing
+        ? target.steps[progress(target.i) < 1 ? 0 : 1]
+        : action!
+      : (playing ? '' : '<b class="mouse"></b>' + action!) +
+        ' <b class="mouse right"></b> Learn &nbsp; <kbd>Q</kbd> Close-up &nbsp; <kbd>V</kbd> Demo'
     : !active && !touch
       ? '<b class="mouse"></b> Click to explore'
-      : ''
-  if (prompt.dataset.hint !== hint) {
-    prompt.innerHTML = hint
-    prompt.dataset.hint = hint
+      : focus && !touch
+        ? '<kbd>V</kbd> Watch ' + focus.english
+        : ''
+  let caption = ''
+  if (target && !keys.has('KeyC')) {
+    const i = target.i,
+      p = progress(i)
+    caption = p === 0 ? before[i] : p === 2 ? results[i] : observations[i][p <= 1 ? 0 : 1]
   }
-  prompt.hidden = !hint
+  const message = caption ? '<span>' + caption + '</span>' + hint : hint
+  if (prompt.dataset.hint !== message) {
+    prompt.innerHTML = message
+    prompt.dataset.hint = message
+  }
+  prompt.hidden = !hint || keys.has('KeyC')
   el('toast').hidden = clock > toastUntil
   const pin = el('pin')
   pin.hidden = !waypoint || distance(waypoint) < 4.45
@@ -235,33 +266,6 @@ function sound(freq = 450, duration = 0.09, volume = 0.046, delay = 0, type: Osc
 function chime() {
   ;[523, 659, 784, 1046].forEach((f, i) => sound(f, 0.45, 0.065, i * 0.086))
 }
-const motes = new Blocks()
-for (let j = 0; j < 22; j++) motes.add(0, 0, 0, 0.06, 0.06, 0.06, j % 3 === 0 ? '#fffed3' : '#ffcf2f')
-const particles = motes.bake(scene, 2, false),
-  particle = new T.Object3D()
-let burstTime = 2
-function burst(l: Lesson) {
-  burstTime = 0
-  particles.position.set(l.x, l.i < 4 ? 0.32 : 1.3, l.z)
-}
-function animateBurst(dt: number) {
-  burstTime += dt
-  particles.visible = burstTime < 1
-  if (!particles.visible) return
-  const t = burstTime
-  for (let j = 0; j < 22; j++) {
-    particle.position.set(
-      Math.cos(j * 3.4) * t,
-      2.8 * t + (j % 6) * 0.14 - 2.9 * t * t,
-      Math.sin(j * 3.4) * t,
-    )
-    particle.rotation.set(j * t, t, 2 * t)
-    particle.scale.setScalar(0.085 * (1 - t))
-    particle.updateMatrix()
-    particles.setMatrixAt(j, particle.matrix)
-  }
-  particles.instanceMatrix.needsUpdate = true
-}
 function finish(l: Lesson) {
   const first = !done.has(l.i)
   if (first) {
@@ -273,13 +277,16 @@ function finish(l: Lesson) {
   score()
   if (first && l.i !== 25) chime()
   if (waypoint === l) waypoint = undefined
-  toast(done.size === 39 && first ? 'All 39 discovered!' : '✓ ' + l.name + ' · ' + l.english, 2.2)
+  if (target !== l || done.size === 39)
+    toast(done.size === 39 && first ? 'All 39 discovered!' : '✓ ' + l.name + ' · ' + l.english, 2.2)
 }
+let firstLockedMove = false
 function lock() {
   if (menu || film) return
   active = true
   if (touch || document.pointerLockElement) return
   try {
+    firstLockedMove = true
     canvas.requestPointerLock()?.catch(() => {})
   } catch {
     /* Drag to look in embedded browsers. */
@@ -298,6 +305,7 @@ function close(relock = true) {
   if (relock) lock()
 }
 function show(kind: string, title: string, html: string) {
+  leaveWork()
   unlock()
   menu = kind
   hud.classList.add('paused')
@@ -324,6 +332,8 @@ function settings() {
    ['Ctrl', 'Sprint'],
    ['Tab', 'Perspective'],
    ['Hold C', 'Zoom in'],
+   ['Q', 'Interactive close-up'],
+   ['V', 'Watch nearby melacha'],
    ['Left click', 'Use tool'],
    ['Right click', 'View lesson'],
    ['1 – 9', 'Select tool'],
@@ -335,7 +345,7 @@ function settings() {
  ]
    .map(([k, v]) => '<div>' + key(k) + ' ' + v + '</div>')
    .join('')}</div>
- <p>The gold diamond on the minimap marks the next melacha. Walk up to a station and follow its two prompts, or right-click to watch a demo. You can also drag to look or use the arrow keys.</p>
+ <p>The gold diamond on the minimap marks the next melacha. Click once per step and walk around the table as it changes. Press Q for a close-up, Space to pause it, and Q again to return to the village.</p>
  <div class="actions"><button id="sound">Sound ${muted ? 'off' : 'on'}</button><button id="home">Return to spawn</button><button class="primary" id="resume">Resume</button></div>`,
   )
   el('sound').onclick = () => {
@@ -346,8 +356,8 @@ function settings() {
   }
   el('home').onclick = () => {
     pos.set(0, 0, 12.95)
-    yaw = cam.aspect < 0.81 ? 0.4 : 0
-    pitch = -0.015
+    yaw = cam.aspect < 0.81 ? 0.45 : 0.14
+    pitch = -0.09
     third = false
     vy = 0
     waypoint = undefined
@@ -374,17 +384,25 @@ function inventory() {
   el('read').onclick = () => journal()
   el('resume').onclick = () => close()
 }
-const detailView = [4, 5, 6, 7, 8, 9, 13, 20, 21, 22, 23, 27, 28, 29, 30]
+const detailView = [4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30]
 function visit(l: Lesson) {
   toastUntil = 0
-  pos.set(l.x + (detailView.includes(l.i) ? 2.19 : 3.06) * l.face, 0, l.z)
+  // Fit the working surface inside a portrait view without leaving interaction range.
+  const range = detailView.includes(l.i) ? 2.19 : 3.06
+  const distanceToTable = Math.max(range, Math.min(4.1, 1.64 / cam.aspect))
+  pos.set(l.x + distanceToTable * l.face, 0, l.z)
   vy = 0
   yaw = (l.face * Math.PI) / 2
-  pitch = detailView.includes(l.i)
-    ? -0.32
-    : l.i < 4 || (l.i >= 24 && l.i <= 26) || (l.i >= 33 && l.i <= 36)
-      ? -0.37
-      : -0.16
+  pitch =
+    l.i >= 15 && l.i <= 19
+      ? l.i === 15
+        ? -0.07
+        : 0
+      : detailView.includes(l.i)
+        ? -0.32
+        : l.i < 4 || (l.i >= 24 && l.i <= 26) || (l.i >= 33 && l.i <= 36)
+          ? -0.37
+          : -0.16
   waypoint = undefined
   third = false
   target = l
@@ -442,6 +460,7 @@ function journal(map = false, area = target?.area ?? destination()?.area ?? 0) {
   el('switch').onclick = () => journal(!map, area)
 }
 function demo(l: Lesson) {
+  leaveWork()
   close(false)
   unlock()
   film = l
@@ -456,15 +475,112 @@ function endFilm(complete: boolean) {
   film = undefined
   if (complete) {
     states[l.i] = 2
-    stage(l.i, 2, true)
+    stage(l.i, 2, 2)
     finish(l)
   }
   sceneChanged = true
   if (navigator.userActivation?.isActive) lock()
 }
+const workRange = el('workRange') as HTMLInputElement
+let workPaused = false,
+  workTime = 0
+workRange.oninput = () => {
+  workPaused = true
+  hold = 0
+  workProgress = workRange.valueAsNumber
+}
+function toggleAction() {
+  if (!working) return
+  if (workProgress === states[working.i]) {
+    workProgress = 0
+    workPaused = false
+  } else workPaused = !workPaused
+  hold = 0
+}
+el('workPlay').onclick = toggleAction
+let working: Lesson | undefined
+let workProgress = 0,
+  hold = 0,
+  captureVillage = false,
+  captionKey = ''
+function closeUp() {
+  if (working) return leaveWork(true)
+  if (!target || menu || film) return
+  const l = target
+  unlock()
+  working = l
+  captureVillage = true
+  hud.classList.add('working')
+  hud.querySelector('.workHead small')!.textContent = 'MELACHA ' + (l.i + 1) + ' / 39 · DRAG TO ROTATE'
+  hud.querySelector('.workHead strong')!.textContent = l.name + ' · ' + l.english
+  captionKey = ''
+  workProgress = progress(l.i)
+  workPaused = false
+  hold = 0
+  if (!states[l.i]) use()
+  else workCaption(l)
+}
+function leaveWork(relock = false) {
+  if (!working) return
+  stage(working.i, states[working.i], workProgress)
+  working = undefined
+  drag = -1
+  hud.classList.remove('working')
+  sceneChanged = true
+  if (relock) lock()
+}
+function workCaption(l: Lesson) {
+  const goal = states[l.i]
+  const step = workProgress <= 1 ? 0 : 1
+  const complete = workProgress === 2
+  if (workRange.max !== String(goal)) workRange.max = String(goal)
+  if (workRange.valueAsNumber !== workProgress) workRange.value = String(workProgress)
+  const id = [step, goal, complete, workPaused, workProgress === goal].join('/')
+  if (captionKey === id) return
+  captionKey = id
+  el('workPlay').textContent = workProgress === goal ? '↺' : workPaused ? '▶' : 'Ⅱ'
+  el('workStep').textContent = complete ? 'Result' : 'Step ' + (step + 1) + ' of 2 · ' + l.steps[step]
+  el('workText').textContent = complete ? results[l.i] : observations[l.i][step]
+  el('workNext').textContent = complete
+    ? 'Try again'
+    : goal === 1
+      ? l.steps[1] + ' →'
+      : workPaused
+        ? 'Continue'
+        : 'Pause'
+  el('workPlay').style.visibility = goal === 2 && !complete ? 'hidden' : 'visible'
+}
+function workFrame(l: Lesson, dt: number) {
+  if (captureVillage) {
+    renderer.clear()
+    renderer.render(scene, cam)
+    studio.frameVillage()
+    captureVillage = false
+  } else if (!workPaused) {
+    workTime += dt
+    if (hold > 0) hold -= dt
+    else if (workProgress < states[l.i]) {
+      const limit = workProgress < 1 ? 1 : 2
+      workProgress = Math.min(limit, workProgress + dt / 3.35)
+      if (workProgress === 1) hold = 0.65
+    }
+  }
+  workCaption(l)
+  studio.practice(l, workProgress, workTime, sceneChanged)
+}
+el('workExit').onclick = () => leaveWork(true)
+el('workNext').onclick = () => use()
+el('workLesson').onclick = () => use(true)
+el('workDemo').onclick = () => {
+  if (working) demo(working)
+}
+el('closer').onclick = () => studio.magnify(1.2)
+el('farther').onclick = () => studio.magnify(1 / 1.2)
+el('straight').onclick = studio.resetView
+
 function use(right = false) {
   if (menu || film) return
-  const l = target
+  const l = working ?? target
   if (!l) {
     const action = free.interact(pos, slot, right)
     if (action) {
@@ -481,24 +597,39 @@ function use(right = false) {
     else toast('Move closer to a station')
     return
   }
-  if (slot === 8) {
+  if (!l && slot === 8) {
     journal()
     return
   }
-  swing = 1
   if (!l) {
+    swing = 1
     sound(102, 0.09)
     toast('Approach a marked station', 1.3)
     return
   }
+  if (!working && states[l.i] === 2 && progress(l.i) < 2) return
+  if (working && states[l.i] === 2 && workProgress < 2) {
+    toggleAction()
+    return
+  }
+  workPaused = false
   if (slot !== l.tool) equip(l.tool, false)
-  if (l.i === 25) swing = 0
+  swing = 0
   const n = (states[l.i] = (states[l.i] % 2) + 1)
-  stage(l.i, n)
-  if (n === 2 && l.i !== 25) burst(l)
+  if (working) {
+    if (n === 1) {
+      workProgress = 0
+      hold = 0.65
+      studio.resetView()
+    }
+    workCaption(l)
+  } else stage(l.i, n)
   if (l.i !== 25) sound(240 + n * 50, 0.2, 0.08, 0, 'triangle')
   toastUntil = 0
-  if (n === 2) finish(l)
+  if (n === 2) {
+    finish(l)
+    renderMap(pos, yaw, done, destination())
+  }
 }
 el('settings').onclick = el('help').onclick = settings
 el('bag').onclick = inventory
@@ -541,10 +672,21 @@ document.addEventListener('keydown', (e) => {
       close()
     return
   }
+  if (k === 'KeyQ') return closeUp()
+  if (working) {
+    e.preventDefault()
+    if (k === 'Escape') return leaveWork(true)
+    if (k === 'Space') return toggleAction()
+    if (k === 'KeyV') return demo(working)
+    if (k === 'Enter') return use()
+    if (k === 'KeyF') return use(true)
+    if (/^(Key[WASD]|Arrow|Tab|Digit)/.test(k)) leaveWork(true)
+  }
   if (k === 'Tab') {
     third = !third
     return
   }
+  if (k === 'KeyV' && nearby) return demo(nearby)
   if (k === 'KeyE') return inventory()
   if (k === 'KeyJ') return journal()
   if (k === 'KeyM') return journal(true)
@@ -565,13 +707,14 @@ document.addEventListener('keyup', (e) => keys.delete(e.code))
 window.addEventListener('blur', () => {
   keys.clear()
   velocity.setScalar(0)
-  drag = 0
+  drag = -1
 })
 canvas.addEventListener(
   'wheel',
   (e) => {
     if (menu || film) return
     e.preventDefault()
+    if (working) return studio.magnify(Math.exp(-e.deltaY * 0.0015))
     equip((slot + Math.sign(e.deltaY) + 9) % 9)
   },
   { passive: false },
@@ -580,7 +723,7 @@ document.addEventListener('pointerlockchange', () => {
   active = !!document.pointerLockElement
   if (!active) keys.clear()
 })
-let drag = 0,
+let drag = -1,
   dx = 0,
   dy = 0,
   travel = 0
@@ -589,6 +732,11 @@ function look(x: number, y: number) {
   pitch = T.MathUtils.clamp(pitch - y, -1.48, 1.47)
 }
 document.addEventListener('mousemove', (e) => {
+  // Some browsers report a jump to the center when the cursor is captured.
+  if (document.pointerLockElement && firstLockedMove) {
+    firstLockedMove = false
+    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 60) return
+  }
   if (
     document.pointerLockElement &&
     !menu &&
@@ -610,7 +758,7 @@ canvas.addEventListener('pointerdown', (e) => {
     use(e.button === 2)
     return
   }
-  if (e.pointerType === 'mouse' && !active && e.button === 0) {
+  if (!working && !target && e.pointerType === 'mouse' && !active && e.button === 0) {
     lock()
     return
   }
@@ -623,13 +771,14 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (e.pointerId !== drag || menu || film || document.pointerLockElement) return
   travel += Math.abs(e.clientX - dx) + Math.abs(e.clientY - dy)
-  look((e.clientX - dx) * 0.005, (e.clientY - dy) * 0.005)
+  if (working) studio.orbit(e.clientX - dx, e.clientY - dy)
+  else look((e.clientX - dx) * 0.005, (e.clientY - dy) * 0.005)
   dx = e.clientX
   dy = e.clientY
 })
 canvas.addEventListener('pointerup', (e) => {
   if (drag === e.pointerId) {
-    drag = 0
+    drag = -1
     if (travel < 7) use(e.button === 2)
   }
 })
@@ -666,6 +815,10 @@ if (touch) {
     if (grounded) vy = 8
   }
   el('use').onclick = () => use()
+  el('closeUp').onclick = closeUp
+  el('inspect').onclick = () => {
+    if (nearby) demo(nearby)
+  }
   el('learn').onclick = () => use(true)
 }
 const pressed = (k: string) => Number(keys.has(k))
@@ -772,6 +925,12 @@ function run() {
     requestAnimationFrame(run)
     return
   }
+  if (working) {
+    workFrame(working, dt)
+    sceneChanged = false
+    requestAnimationFrame(run)
+    return
+  }
   if (menu && !sceneChanged) {
     requestAnimationFrame(run)
     return
@@ -788,10 +947,10 @@ function run() {
   }
   tickWorld(clock, pos)
   tickWorkshop(dt, clock, pos)
-  animateBurst(dt)
+
   renderer.clear()
   renderer.render(scene, cam)
-  if (!third && !keys.has('KeyC')) {
+  if (!third && !keys.has('KeyC') && !target) {
     renderer.clearDepth()
     renderer.render(handScene, handCam)
   }

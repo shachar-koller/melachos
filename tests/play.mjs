@@ -39,6 +39,10 @@ try {
   await wait(400)
   await shot('start')
   assert.match(await page.innerText('#map span'), /Zoreia/)
+  await press('v')
+  await page.waitForSelector('#timeline')
+  await press('Escape')
+  await noDialog()
   await click('#game')
   await page.keyboard.down('w')
   await wait(615)
@@ -54,6 +58,20 @@ try {
   await shot('map')
   assert.equal(await page.locator('.mapview .dot').count(), 39)
   assert.equal(await page.locator('.tabs button').count(), 8)
+  const layout = await page
+    .locator('.mapview .dot')
+    .evaluateAll((nodes) => nodes.map((n) => [n.style.left, parseFloat(n.style.top)]))
+  for (const [start, end, direction] of [
+    [0, 11, -1],
+    [11, 24, 1],
+    [24, 31, -1],
+    [31, 39, 1],
+  ]) {
+    for (let i = start + 1; i < end; i++) {
+      assert.equal(layout[i][0], layout[start][0])
+      assert.equal(Math.sign(layout[i][1] - layout[i - 1][1]), direction)
+    }
+  }
   await click('.entries [data-index="0"]')
   await shot('lesson')
   await click('#practice')
@@ -62,7 +80,12 @@ try {
   await wait(480)
   await page.mouse.click(545, 350)
   await wait(1500)
-  await shot('uninterrupted')
+  assert.equal(await page.isVisible('#work'), false)
+  assert.equal(await page.isVisible('#prompt'), true)
+  await page.keyboard.down('a')
+  await wait(180)
+  await page.keyboard.up('a')
+  await shot('planting-in-village')
   await noDialog()
   assert.equal(await count(), 1)
   assert.match(await page.innerText('#map span'), /Choresh/)
@@ -97,6 +120,8 @@ try {
     if (i === 25) await shot('shocheit')
     await interact('#visit,#practice')
     await focus(i)
+    assert.ok(await page.innerText('#prompt span'))
+    assert.equal(await page.isVisible('#tools'), false)
     console.log(i + 1, (await page.innerText('#marker')).split('\n')[0])
     if (i === 25) {
       await press('f')
@@ -117,7 +142,30 @@ try {
       await page.waitForSelector('#hud:not(.watch)', { timeout: 26000 })
     } else {
       await press('Enter')
+      assert.equal(await page.isVisible('#work'), false)
+      await press('q')
+      await page.waitForSelector('#hud.working #workNext')
+      assert.ok((await page.innerText('.workHead small')).startsWith('MELACHA ' + (i + 1) + ' / 39'))
+      assert.equal(await page.locator('#workRange').getAttribute('max'), '1')
       await press('Enter')
+      assert.equal(await page.locator('#workRange').getAttribute('max'), '2')
+      if (i === 4) {
+        const seekAction = async (v) =>
+          page.locator('#workRange').evaluate((range, value) => {
+            range.value = value
+            range.dispatchEvent(new Event('input'))
+          }, v)
+        await seekAction(1.6)
+        await page.waitForFunction(() =>
+          document.querySelector('#workStep').textContent.startsWith('Step 2'),
+        )
+        await press('Space')
+        await page.waitForFunction(() => document.querySelector('#workRange').valueAsNumber > 1.6)
+        await seekAction(2)
+        await page.waitForFunction(() => document.querySelector('#workStep').textContent === 'Result')
+        await press('w')
+        await page.waitForSelector('#hud:not(.working)')
+      }
     }
     await noDialog()
     assert.equal(await count(), i + 1)

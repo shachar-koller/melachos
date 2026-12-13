@@ -67,6 +67,15 @@ try {
       await page.waitForFunction(() => document.querySelector('#timeline').valueAsNumber > 0.08)
       await click('#pause')
     }
+    await click('#after')
+    await page.waitForFunction(() => document.querySelector('#timeline').valueAsNumber === 18)
+    assert.equal(await page.textContent('.chapter'), 'Result')
+    const result = await page.textContent('#transport span')
+    assert.ok(result?.length)
+    await click('#before')
+    await page.waitForFunction(() => document.querySelector('#timeline').valueAsNumber === 0)
+    assert.equal(await page.textContent('.chapter'), 'Overview')
+    assert.notEqual(await page.textContent('#transport span'), result)
     for (const t of times) {
       await page.locator('#timeline').evaluate((input, v) => {
         input.value = v

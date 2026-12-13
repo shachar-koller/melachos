@@ -41,8 +41,9 @@ function terrain(scene: T.Scene) {
   vec3 g=texture2D(grass,p*.26).rgb;
   vec3 r=texture2D(road,p*.275).rgb;
   float edge=.5*sin(p.y*.69)+.15*sin(p.x*5.+p.y*3.);
-  float w=min(abs(p.x-.49*edge),abs(abs(p.x)-21.7)+max(0.,max(p.y-14.,-34.-p.y)));
-  w=min(w,min(abs(p.y-14.),min(abs(p.y+5.),abs(p.y+34.)))+max(0.,abs(p.x)-22.));
+  float w=abs(p.x-.28*edge)+max(0.,max(p.y-23.,-36.-p.y));
+  w=min(w,abs(p.x-14.)+max(0.,max(p.y-23.,-12.-p.y)));
+  w=min(w,abs(p.y-19.)+max(0.,max(-p.x,p.x-14.)));
   float mask=smoothstep(1.04,1.93,w-.16*edge-.9*r.r+g.g*.35);
   vec3 base=mix(r*vec3(1.38,1.19,.95),g*vec3(.68,1.82,.57),mask);
   diffuseColor.rgb=base*(.92+.12*sin(.8*p.x+.72*p.y)*sin(p.y-.3*p.x));
@@ -133,7 +134,14 @@ function foliage(kind: string) {
         stroke(x, y + 63, x + r * 24, y + 15, 1, '#ebbb4c')
         leaf((f + x) / 2 + r * 11, 155 + random() * 45, 2.7, 49, r * 0.29, '#d1a643')
         for (let i = 0; i < 7; i++) {
-          leaf(x + r * 2.5, y + 5 * i, 2, 5, r * 0.43, pick(['#ffda73', '#f7c455', '#e7ad4a', '#cc8e2b']))
+          leaf(
+            x + r * 2.5,
+            y + 5 * i,
+            2,
+            5,
+            r * 0.43,
+            pick(['#ffda73', '#f7c455', '#e7ad4a', '#cc8e2b']),
+          )
           stroke(x + r * 4, y + i * 5, x + r * 7, y + i * 5 - 23, 1, '#ffe391')
         }
       }
@@ -253,16 +261,16 @@ export function nature(scene: T.Scene) {
     tree(Math.sin(a) * r, Math.cos(a) * r, 6 + random() * 12, true)
   }
   trunks.bake(scene)
-  for (let j = 0; j < 15800; j++) {
+  for (let j = 0; j < 9200; j++) {
     const x = random() * 62 - 31,
       z = random() * 78 - 40
     if (
       Math.abs(x - 0.25 * Math.sin(z * 0.69)) < 1.52 ||
-      Math.abs(Math.abs(x) - 21.7) < 1.55 ||
-      Math.min(Math.abs(z + 34), Math.abs(z + 5), Math.abs(z - 14)) < 1.55
+      Math.abs(x - 14) < 1.65 ||
+      Math.abs(z - 19) < 1.65
     )
       continue
-    if (lessons.some((l) => Math.abs(x - l.x) < 1.04 && Math.abs(z - l.z) < 1.39)) continue
+    if (lessons.some((l) => Math.abs(x - l.x) < 1.6 && Math.abs(z - l.z) < 1.85)) continue
     const blooms = random() < 0.054,
       h = (0.086 + random() * 0.201) * (blooms ? 1.42 : 1)
     for (const t of [0, 1.57])
@@ -276,19 +284,8 @@ export function nature(scene: T.Scene) {
         0.8 + random() * 0.45,
       )
   }
-  for (const [x, z] of [
-    [-2.55, 10.2],
-    [2.63, 10.4],
-    [3.23, 9.6],
-    [-2.91, 9.5],
-    [2.32, 6.2],
-    [-1.84, 9.94],
-  ])
-    for (let j = 0; j < 4; j++)
-      flowers.add(x + 0.23 * random(), 0.23, z + random() * 0.4, 0.65, 0.47, j * 1.52, 1.12)
-  for (let x = -12; x < -3.9; x += 0.52)
-    for (let z = -29; z < 11.3; z += 0.54) {
-      if (Math.abs(z + 5) < 1.76 || (x < -6 && Math.abs(z + 12) < 4)) continue
+  for (let x = -10; x < -5.8; x += 0.52)
+    for (let z = -1; z < 8; z += 0.54) {
       const h = 0.83 + random() * 0.27
       for (let n = 0; n < 2; n++)
         grain.add(
