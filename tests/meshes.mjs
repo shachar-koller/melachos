@@ -7,10 +7,15 @@ import { deerBody, flankPoint, hideRest, mapHide } from '../src/deer.ts'
 // narrow bevels even on a closed source mesh.
 const meshes = Object.assign(
   {},
-  ...['workshop', 'textile', 'exhibit', 'action', 'figure'].map((group) =>
+  ...['workshop', 'textile', 'exhibit', 'action', 'figure', 'hand'].map((group) =>
     JSON.parse(readFileSync(new URL(`../src/${group}-meshes.json`, import.meta.url))),
   ),
 )
+const tones = JSON.parse(readFileSync(new URL('../src/hand-colors.json', import.meta.url)))
+for (const name of ['firstHand', 'firstNails']) {
+  const count = Buffer.from(meshes[name], 'base64').readUInt16LE()
+  assert.equal(Buffer.from(tones[name], 'base64').length, 3 * count, name + ' needs one RGB per vertex')
+}
 for (const [name, encoded] of Object.entries(meshes)) {
   const data = Buffer.from(encoded, 'base64')
   const count = data.readUInt16LE()

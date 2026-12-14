@@ -10,7 +10,7 @@ Press **P** or tap **Character** to choose Charedi, Chassid, Dati Leumi or the o
 
 The first road has bread-making on the left (1–11) and the whole cloth sequence on the right (12–24). Walk up the bread side and back down the cloth side. Cross at the south end to find leather (25–31) and the remaining tables (32–39). You can start anywhere.
 
-Click the sprout label to see the first lesson or click the landscape to capture the mouse and walk to the planting plot. At a table, left-click, press **Enter** or tap **Use** to start the action right there in the village. You can walk around the table, look around or switch perspective while it plays. The tool equips automatically. Click again for the second action. If the first action is still playing, the second will follow it. Click a third time during either step to play the rest at **2×**. Once the result is visible, click once to reset the materials and again to start at normal speed. Your discovery stays saved.
+Click the sprout label to see the first lesson or click the landscape to capture the mouse and walk to the planting plot. At a table, left-click, press **Enter** or tap **Use** to start the action right there in the village. You can walk around the table, look around or switch perspective while it plays. Click again for the second action. If the first action is still playing, the second will follow it. Click a third time during either step to play the rest at **2×**. Once the result is visible, click once to reset the materials and again to start at normal speed. Your discovery stays saved.
 
 Press **Q** or tap **Close-up** to see the same action in detail. Drag the model to turn it, zoom with the wheel or + and −, and drag the slider to examine any part of the action. **Space** pauses and resumes playback. After the first step it repeats that step. At the result it resets the station. Walk away, press **Esc** or tap **Village** to return to the same spot.
 
@@ -35,7 +35,6 @@ The gold diamond on the minimap marks your next undiscovered melacha, or the des
 | Esc, ? | Release the mouse or leave an overlay, open controls |
 | Touch | Drag to look, steer with the thumb pad, tap the action buttons |
 
-When you are near a station, the item in your hand changes automatically to match the melacha you are looking at or the closest station.
 
 ## Learning notes
 
@@ -72,7 +71,7 @@ Run `node tests/study.mjs 6 18 22` to check demo controls and save four frames f
 - `src/model.ts` and `src/sculpt.ts` load and shade the shared meshes. `src/contacts.ts` adds contact shadows in close-ups and demos.
 - `src/perspective.ts` handles the three camera views and keeps front-view aiming aligned with the player.
 - `src/characters.ts` draws the picker from the playable models and stores your choice. `src/wardrobe.ts` supplies their outfits.
-- `src/figures.ts` assembles the player and worker. `src/equipment.ts` builds the first-person hand and station items.
+- `src/figures.ts` assembles the player and worker. `src/equipment.ts` builds the first-person hand.
 - `src/actors.ts` poses the animals. `src/deer.ts` supplies a common surface and coat pattern for the deer and the removable hide.
 - `src/world.ts` and `src/nature.ts` generate the village and landscape.
 - `src/build.ts` and `src/blocks.ts` handle player-built blocks.
@@ -89,6 +88,9 @@ The editable Blender 4.3.2 files use local coordinates. Keep the object names an
 | `art/exhibits.blend` | Crops, baking tools, textile fittings, hide work, writing, stonework, fire and carrying | `src/exhibit-meshes.json` |
 | `art/actions.blend` | Hands, tools, gate, worker control and eight animation tracks shared by nine lessons | `src/action-meshes.json` and `src/action-tracks.json` |
 | `art/figures.blend` | Face, hair, payos, short and full beards, hats, tailored sleeves, pockets, buttons, footwear, wrist, seed pouch, hoe blade and wheat leaves | `src/figure-meshes.json` |
+| `art/hand.blend` | First-person right hand, nails, cuff and sleeve | `src/hand-meshes.json` and `src/hand-colors.json` |
+
+The first-person hand is separate from the character and lesson models. Its exporter bakes contact shadows into the skin and nail colors from the Blender `Tone` attribute.
 
 The character models use original geometry and procedural textures. Clothing references from Wikimedia Commons include the [shtreimel](https://commons.wikimedia.org/wiki/File:Shtreimel.jpg), [fur rim](https://commons.wikimedia.org/wiki/File:Yoav_0681.jpg), [long coats](https://commons.wikimedia.org/wiki/File:Grand_Rebbes.jpg), [fedora](https://commons.wikimedia.org/wiki/File:Borsalino_fedora.jpg), [Charedi dress in Jerusalem](https://commons.wikimedia.org/wiki/File:Haredi_(Orthodox)_Jewish_Couples_at_Bus_Stop_-_Outside_Old_City_-_Jerusalem_(5684561290).jpg), [knitted kippah](https://commons.wikimedia.org/wiki/File:Kippa.jpg) and [techelet](https://commons.wikimedia.org/wiki/File:Tzitzit_tchelet.jpg). The game runs offline without fetching these photos.
 
@@ -104,6 +106,7 @@ blender -b art/textiles.blend --python-exit-code 1 -P scripts/textiles.py -- exp
 blender -b art/exhibits.blend --python-exit-code 1 -P scripts/exhibits.py -- export
 blender -b art/actions.blend --python-exit-code 1 -P scripts/actions.py -- export
 blender -b art/figures.blend --python-exit-code 1 -P scripts/figures.py -- export
+blender -b art/hand.blend --python-exit-code 1 -P scripts/hand.py -- export
 node tests/meshes.mjs
 node tests/actions.mjs
 node tests/playback.mjs

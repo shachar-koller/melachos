@@ -37,18 +37,19 @@ const pos = new T.Vector3(0, 0, 12.95),
 const handScene = new T.Scene(),
   handCam = new T.PerspectiveCamera(60, 1, 0.01, 6),
   hand = new T.Group()
-handScene.add(hand, new T.HemisphereLight('#fff9e6', '#c5c9e9', 1.76))
-const light = new T.DirectionalLight('#ffefd3', 2.27)
-light.position.set(-3, 4, 1)
-handScene.add(light)
-const equipModel = hands(hand)
+handScene.add(hand, new T.HemisphereLight('#fff9e6', '#c5c9e9', 1.53))
+const light = new T.DirectionalLight('#ffefd3', 2.32)
+light.position.set(-3, 4, -0.59)
+const rim = new T.DirectionalLight('#fff2de', 1.14)
+rim.position.set(3, 1, -4)
+handScene.add(light, rim)
+const setHandCharacter = hands(hand)
 let yaw = innerWidth / innerHeight < 0.81 ? 0.45 : 0.14,
   pitch = -0.09,
   perspective: Perspective = 'first',
   clock = 0,
   bob = 0,
-  swing = 0,
-  slot = -1
+  swing = 0
 let sceneChanged = true
 function resize() {
   cam.aspect = handCam.aspect = innerWidth / innerHeight
@@ -122,12 +123,7 @@ function score() {
   el('bar').firstElementChild!.setAttribute('style', 'width:' + (done.size / 39) * 100 + '%')
 }
 score()
-function equip(i: number) {
-  if (slot === i) return
-  slot = i
-  equipModel(i, player.id)
-}
-equipModel(slot, player.id)
+setHandCharacter(player.id)
 const deg = 180 / Math.PI
 const steps = Array.from({ length: 72 }, (_, i) => i - 36)
 el('scale').innerHTML = steps
@@ -211,9 +207,6 @@ function updateHUD() {
       marker.innerHTML = text
     }
   }
-  const closest = lessons.reduce((best, l) => distance(l) < distance(best) ? l : best)
-  const equippedLesson = focus && distance(focus) < 4.45 ? focus : closest
-  equip(distance(equippedLesson) < 4.45 ? equippedLesson.tool : -1)
   nearby = focus
   target = focus && distance(focus) < 4.45 ? focus : undefined
   // Keep the small stitches and the two cord crossings in clear view.
@@ -392,11 +385,12 @@ function pickCharacter() {
   show(
     'characters',
     'Choose a character',
-    `<div id="choices"></div><p>${control} to switch between first person, rear and front views.</p>`,
+    `<div class="character-stage"><button id="character-prev" aria-label="Previous character">‹</button><div id="choices"></div><button id="character-next" aria-label="Next character">›</button></div><div class="character-details" aria-live="polite"><strong id="character-name"></strong><span id="character-outfit"></span></div><div class="character-actions"><button class="primary" id="character-confirm">Choose character</button></div><p>${control} to switch between first person, rear and front views.</p>`,
   )
+  if (!player.hasSelection) el('close').remove()
   characterChoices(renderer, el('choices'), player.id, id => {
     player.choose(id)
-    equipModel(slot, id)
+    setHandCharacter(id)
     updateCharacterLabel()
     close()
     if (perspective === 'first') toast(characters[id].name, 1.3)
@@ -423,7 +417,6 @@ function visit(l: Lesson) {
   waypoint = undefined
   setPerspective('first')
   target = l
-  equip(l.tool)
   close()
 }
 function lesson(l: Lesson, back = '') {
@@ -610,7 +603,6 @@ function use(right = false) {
   workPaused = false
   if (working) workCaption(l)
   if (change !== 'step') return
-  if (slot !== l.tool) equip(l.tool)
   swing = 0
   const n = action.goal
   if (l.i !== 25) sound(240 + n * 50, 0.2, 0.08, 0, 'triangle')
@@ -659,6 +651,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (menu) {
+    if (menu === 'characters' && !player.hasSelection) return
     if (
       k === 'Escape' ||
       (k === 'KeyP' && menu === 'characters') ||
@@ -872,17 +865,23 @@ function view() {
     player.group.scale.y = sneak ? 0.83 : 1
     player.pose(wave, strike, clock)
   }
-  hand.scale.setScalar(Math.min(1, 0.55 + cam.aspect * 0.49))
+  // Keep the wrist below the crosshair and shorten the reach on portrait screens.
+  const reach = Math.min(1, cam.aspect)
+  const stride = wave * (1 - strike)
+  // Leave room for the touch buttons along the right edge at rest.
+  const inset = touch ? Math.min(0.11, 78 / innerHeight) * (1 - strike) : 0
+  hand.scale.setScalar(0.35 + reach * 0.51)
   hand.position.set(
-    Math.min(0.54, cam.aspect * 0.31) + wave * 0.029 - strike * 0.19,
-    -0.46 -
-      (slot === 0 ? 0.207 * (1 - strike) : 0) +
-      bounce * 0.022 +
-      0.008 * Math.sin(clock * 2.4) +
-      strike * 0.059,
-    -0.69 - strike * 0.21,
+    Math.min(0.58, cam.aspect * 0.33) - inset - reach * (stride * 0.011 + strike * 0.19),
+    -0.4 + stride * 0.01 - bounce * 0.006 + 0.005 * Math.sin(clock * 2.4) + strike * 0.068,
+    -0.69 - stride * 0.034 - strike * 0.18,
   )
-  hand.rotation.set(0.39 - strike * 0.68, -0.27 + wave * 0.08 - strike * 0.23, 0.02 + strike * 0.42)
+  // The thumb leads the swing with the palm turned toward the thigh.
+  hand.rotation.set(
+    0.09 + stride * 0.085 + strike * 0.3,
+    -0.045 + stride * 0.045 + strike * 0.325,
+    -0.98 + stride * 0.055 + strike * 0.25,
+  )
 }
 let last = performance.now()
 function run() {
@@ -929,4 +928,5 @@ function run() {
   }
   requestAnimationFrame(run)
 }
+if (!player.hasSelection) pickCharacter()
 run()

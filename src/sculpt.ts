@@ -1,3 +1,5 @@
+import hand from './hand-meshes.json'
+import tones from './hand-colors.json'
 import figures from './figure-meshes.json'
 import actions from './action-meshes.json'
 import * as T from 'three'
@@ -7,7 +9,7 @@ import textiles from './textile-meshes.json'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 const { sin, cos, abs, exp } = Math
-const library = { ...workshop, ...textiles, ...exhibits, ...actions, ...figures }
+const library = { ...workshop, ...textiles, ...exhibits, ...actions, ...figures, ...hand }
 // Decode the evaluated Blender subdivision meshes at startup, once per asset.
 function fromBlender(name: keyof typeof library) {
   const bytes = Uint8Array.from(atob(library[name]), (c) => c.charCodeAt(0))
@@ -56,7 +58,9 @@ function fromBlender(name: keyof typeof library) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i)
-    uv.push(0.5 + grain * (x + 0.65 * z), 0.5 + grain * (y + depthScale * z))
+    if (name === 'firstSleeve' || name === 'firstCuff' || name === 'firstHand')
+      uv.push(4.5 * (x - 0.6 * y), 4.5 * (z + 0.28 * y))
+    else uv.push(0.5 + grain * (x + 0.65 * z), 0.5 + grain * (y + depthScale * z))
     if (name === 'portrait') {
       const cheek = exp(-(((abs(x) - 0.093) / 0.049) ** 2 + ((y + 0.04) / 0.036) ** 2))
       const eye = exp(-(((abs(x) - 0.068) / 0.055) ** 2 + ((y - 0.019) / 0.034) ** 2))
@@ -166,6 +170,10 @@ function fromBlender(name: keyof typeof library) {
   }
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   if (rgb.length) geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+  if (name === 'firstHand' || name === 'firstNails') {
+    const colors = Uint8Array.from(atob(tones[name]), (c) => c.charCodeAt(0))
+    geo.setAttribute('color', new T.Uint8BufferAttribute(colors, 3, true))
+  }
   return geo
 }
 const assets = Object.fromEntries(

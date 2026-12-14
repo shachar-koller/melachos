@@ -16,12 +16,15 @@ try {
     const errors = []
     page.on('pageerror', (err) => errors.push(err))
     await page.goto(pathToFileURL(resolve('Melachos.html')).href)
+    await page.waitForSelector('#character-confirm')
+    await page.locator('#character-confirm').click()
     await page.waitForSelector('#marker:not([hidden])', { timeout: 7000 })
     await page.waitForTimeout(550)
     await page.screenshot({ path: 'screenshots/' + (mobile ? 'mobile' : 'desktop') + '.png' })
     if (mobile) {
       await page.tap('#character')
       await page.tap('[data-character="chassid"]')
+      await page.tap('#character-confirm')
       for (const view of ['rear', 'front', 'first']) {
         await page.tap('#pov')
         assert.equal(await page.getAttribute('#hud', 'data-perspective'), view)

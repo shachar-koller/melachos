@@ -63,6 +63,9 @@ export function playerCharacter(scene: T.Scene) {
     group,
     choose,
     pose,
+    get hasSelection() {
+      return characterIds.some((id) => id === localStorage.getItem(saveKey))
+    },
     get id() {
       return current
     },
@@ -137,6 +140,7 @@ export function characterChoices(
   select: (id: Character) => void,
 ) {
   const pictures = (portraits ??= renderPortraits(renderer))
+  let focused = characterIds.indexOf(current)
   const choices = characterIds.map((id, i) => {
     const button = document.createElement('button')
     const { name, outfit } = characters[id]
@@ -145,18 +149,36 @@ export function characterChoices(
     button.innerHTML =
       '<span class="portrait"></span><strong>' + name + '</strong><small>' + outfit + '</small>'
     button.firstElementChild!.append(pictures[i])
-    button.onclick = () => select(id)
+    button.onclick = () => { focused = i; update() }
     root.append(button)
     return button
   })
-  choices[characterIds.indexOf(current)].focus({ preventScroll: true })
+  const name = document.getElementById('character-name')!
+  const outfit = document.getElementById('character-outfit')!
+  function update() {
+    choices.forEach((button, i) => {
+      const offset = (i - focused + choices.length) % choices.length
+      button.dataset.position = String(offset === choices.length - 1 ? -1 : offset)
+      button.setAttribute('aria-pressed', String(i === focused))
+    })
+    name.textContent = characters[characterIds[focused]].name
+    outfit.textContent = characters[characterIds[focused]].outfit
+  }
+  function move(step: number) {
+    focused = (focused + step + choices.length) % choices.length
+    update()
+  }
+  document.getElementById('character-prev')!.onclick = () => move(-1)
+  document.getElementById('character-next')!.onclick = () => move(1)
+  document.getElementById('character-confirm')!.onclick = () => select(characterIds[focused])
+  update()
+  choices[focused].focus({ preventScroll: true })
   root.onkeydown = (e) => {
-    const i = choices.indexOf(document.activeElement as HTMLButtonElement)
-    const step = choices[2].offsetTop === choices[0].offsetTop ? 1 : 2
-    const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -step, ArrowDown: step }[e.key]
+    const offset = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
     if (offset) {
       e.preventDefault()
-      choices[(i + offset + choices.length) % choices.length].focus()
+      move(offset)
+      choices[focused].focus()
     }
   }
 }
