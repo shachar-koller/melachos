@@ -7,8 +7,11 @@ import * as T from 'three'
 import { world, obstacles } from './world'
 import { workshop } from './workshop'
 
-import { avatar, hands } from './actors'
-import { lessons, observations, items, areas, type Lesson } from './lessons'
+import { playerCharacter, characterChoices } from './characters'
+import { characters } from './wardrobe'
+import { framePlayer, nextPerspective, type Perspective } from './perspective'
+import { hands } from './equipment'
+import { lessons, observations, areas, type Lesson } from './lessons'
 import { img } from './icons'
 import '@fontsource-variable/nunito-sans/index.css'
 import './style.css'
@@ -23,13 +26,13 @@ renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 renderer.autoClear = false
 const scene = new T.Scene(),
-  cam = new T.PerspectiveCamera(72, 1, 0.04, 210)
+  cam = new T.PerspectiveCamera(72, 1, 0.04, 210),
+  eye = new T.PerspectiveCamera()
 const tickWorld = world(scene),
   { playback, tick: tickWorkshop } = workshop(scene),
-  player = avatar(scene),
-  free = building(scene)
+  player = playerCharacter(scene),
+  savedBlocks = building(scene)
 const pos = new T.Vector3(0, 0, 12.95),
-  dir = new T.Vector3(),
   aim = new T.Vector3()
 const handScene = new T.Scene(),
   handCam = new T.PerspectiveCamera(60, 1, 0.01, 6),
@@ -41,11 +44,11 @@ handScene.add(light)
 const equipModel = hands(hand)
 let yaw = innerWidth / innerHeight < 0.81 ? 0.45 : 0.14,
   pitch = -0.09,
-  third = false,
+  perspective: Perspective = 'first',
   clock = 0,
   bob = 0,
   swing = 0,
-  slot = 0
+  slot = -1
 let sceneChanged = true
 function resize() {
   cam.aspect = handCam.aspect = innerWidth / innerHeight
@@ -85,8 +88,10 @@ hud.innerHTML = `
  <button id="map" title="Village map (M)"><canvas id="mini" width="320" height="320"></canvas><span></span><b>N</b>${key('M')}</button></nav>
  <div id="marker"></div><div id="pin"></div>
  <div id="cross"></div><div id="prompt"></div><div id="toast"></div>
- <div id="tools" class="panel">${items.map((name, i) => '<button data-item="' + i + '" title="' + name + '">' + img(i) + '<small>' + (i + 1) + '</small></button>').join('')}</div>
- <div id="left"><button id="bag">${key('E')} Inventory</button><button id="pov">${key('Tab')} Perspective</button></div>
+ <div id="left">
+   <button id="character">${key('P')} Character</button>
+   <button id="pov">${key('Tab')} Perspective</button>
+ </div>
  <button id="help">${key('?')} Controls</button>
  <section id="work">
    <div class="workHead"><div><small></small><strong></strong></div><button id="workExit">Village ×</button></div>
@@ -100,7 +105,6 @@ hud.innerHTML = `
  ${touch ? '<div id="joystick"><b></b></div><div id="mobile"><button id="jump">↑</button><button id="use">Use</button><button id="closeUp" hidden>Close-up</button><button id="inspect">Demo</button><button id="learn">Learn</button></div>' : ''}
 `
 const studio = studyPlayer(renderer, endFilm)
-const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#tools button'))
 el('marker').onclick = () => {
   if (nearby) lesson(nearby)
 }
@@ -118,13 +122,12 @@ function score() {
   el('bar').firstElementChild!.setAttribute('style', 'width:' + (done.size / 39) * 100 + '%')
 }
 score()
-function equip(i: number, notify = true) {
+function equip(i: number) {
+  if (slot === i) return
   slot = i
-  equipModel(i)
-  toolButtons.forEach((b, j) => b.classList.toggle('selected', slot === j))
-  if (notify) toast(items[i], 1)
+  equipModel(i, player.id)
 }
-equip(0, false)
+equipModel(slot, player.id)
 const deg = 180 / Math.PI
 const steps = Array.from({ length: 72 }, (_, i) => i - 36)
 el('scale').innerHTML = steps
@@ -146,7 +149,7 @@ function distance(l: Lesson) {
   return Math.hypot(pos.x - l.x, pos.z - l.z)
 }
 function project(l: Lesson, y: number) {
-  vector.set(l.x, y, l.z).project(cam)
+  vector.set(l.x, y, l.z).project(perspective === 'front' ? eye : cam)
   return {
     x: ((vector.x + 1) * innerWidth) / 2,
     y: ((1 - vector.y) * innerHeight) / 2,
@@ -161,7 +164,9 @@ function actionLabel(l: Lesson) {
 }
 function updateHUD() {
   renderMap(pos, yaw, done, destination())
-  heading = ((((-yaw * deg + 180) % 360) + 360) % 360) - 180
+  const front = perspective === 'front'
+  const cameraYaw = front ? yaw + Math.PI : yaw
+  heading = ((((-cameraYaw * deg + 180) % 360) + 360) % 360) - 180
   el('scale').style.transform = 'translateX(' + (-heading * 40) / 15 + 'px)'
   let best = Infinity,
     focus: Lesson | undefined
@@ -177,8 +182,8 @@ function updateHUD() {
     }
   }
   const marker = el('marker')
-  marker.hidden = !focus || keys.has('KeyC')
-  if (focus) {
+  marker.hidden = !focus || front || keys.has('KeyC')
+  if (focus && !front) {
     const l = focus,
       { x, y } = project(l, l.i < 4 ? 1.23 : l.i === 11 || (l.i >= 24 && l.i <= 26) ? 1.96 : 2.48)
     const gap = l.name.length > 12 ? 134 : 92
@@ -206,10 +211,13 @@ function updateHUD() {
       marker.innerHTML = text
     }
   }
+  const closest = lessons.reduce((best, l) => distance(l) < distance(best) ? l : best)
+  const equippedLesson = focus && distance(focus) < 4.45 ? focus : closest
+  equip(distance(equippedLesson) < 4.45 ? equippedLesson.tool : -1)
   nearby = focus
   target = focus && distance(focus) < 4.45 ? focus : undefined
   // Keep the small stitches and the two cord crossings in clear view.
-  el('cross').hidden = !!target && target.i >= 20 && target.i <= 22
+  el('cross').hidden = front || (!!target && target.i >= 20 && target.i <= 22)
   const prompt = el('prompt')
   if (touch) {
     el('inspect').hidden = !nearby
@@ -231,6 +239,7 @@ function updateHUD() {
     const i = target.i,
       p = playback[i].position
     caption = p === 0 ? before[i] : p === 2 ? results[i] : observations[i][p <= 1 ? 0 : 1]
+    if (front) caption = target.name + ' · ' + caption
   }
   const message = caption ? '<span>' + caption + '</span>' + hint : hint
   if (prompt.dataset.hint !== message) {
@@ -242,7 +251,7 @@ function updateHUD() {
   const pin = el('pin')
   pin.hidden = !waypoint || distance(waypoint) < 4.45
   if (waypoint && !pin.hidden) {
-    const theta = Math.atan2(waypoint.x - pos.x, pos.z - waypoint.z) + yaw
+    const theta = Math.atan2(waypoint.x - pos.x, pos.z - waypoint.z) + cameraYaw
     const angle = Math.atan2(Math.sin(theta), Math.cos(theta))
     pin.style.left =
       Math.max(95, Math.min(innerWidth - 95, innerWidth / 2 + angle * innerWidth * 0.46)) + 'px'
@@ -315,6 +324,7 @@ function close(relock = true) {
   menu = ''
   overlay.innerHTML = ''
   hud.classList.remove('paused')
+  hud.inert = false
   if (relock) lock()
 }
 function show(kind: string, title: string, html: string) {
@@ -322,6 +332,7 @@ function show(kind: string, title: string, html: string) {
   unlock()
   menu = kind
   hud.classList.add('paused')
+  hud.inert = true
   overlay.innerHTML =
     '<section class="panel ' +
     kind +
@@ -343,15 +354,13 @@ function settings() {
    ['Space', 'Jump'],
    ['Shift', 'Sneak'],
    ['Ctrl', 'Sprint'],
-   ['Tab', 'Perspective'],
+   ['Tab', 'First / rear / front'],
+   ['P', 'Choose character'],
    ['Hold C', 'Zoom in'],
    ['Q', 'Interactive close-up'],
    ['V', 'Watch nearby melacha'],
    ['Left click', 'Use tool'],
    ['Right click', 'View lesson'],
-   ['1 – 9', 'Select tool'],
-   ['Scroll', 'Cycle tools'],
-   ['E', 'Inventory'],
    ['J', 'Field book'],
    ['M', 'Map'],
    ['Esc', 'Release mouse'],
@@ -371,31 +380,28 @@ function settings() {
     pos.set(0, 0, 12.95)
     yaw = cam.aspect < 0.81 ? 0.45 : 0.14
     pitch = -0.09
-    third = false
+    setPerspective('first')
     vy = 0
     waypoint = undefined
     close()
   }
   el('resume').onclick = () => close()
 }
-function inventory() {
+function pickCharacter() {
+  const control = touch ? 'Tap Perspective' : 'Press ' + key('Tab')
   show(
-    'inventory',
-    'Inventory',
-    `
- <p>Away from stations, select wheat, wool or stone. Aim at the ground and right-click to place a block. Left-click to break it. Middle-click to copy it.</p>
- <div class="slots">${items.map((item, i) => '<button data-slot="' + i + '" class="' + (slot === i ? 'primary' : '') + '">' + img(i) + '<span>' + item + '</span>' + key(String(i + 1)) + '</button>').join('')}</div>
- <div class="actions"><button id="read">Open field book</button><button id="resume" class="primary">Back to village</button></div>`,
+    'characters',
+    'Choose a character',
+    `<div id="choices"></div><p>${control} to switch between first person, rear and front views.</p>`,
   )
-  document.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(
-    (btn, i) =>
-      (btn.onclick = () => {
-        equip(i)
-        close()
-      }),
-  )
-  el('read').onclick = () => journal()
-  el('resume').onclick = () => close()
+  characterChoices(renderer, el('choices'), player.id, id => {
+    player.choose(id)
+    equipModel(slot, id)
+    updateCharacterLabel()
+    close()
+    if (perspective === 'first') toast(characters[id].name, 1.3)
+    else toastUntil = 0
+  })
 }
 const detailView = [
   4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30,
@@ -415,9 +421,9 @@ function visit(l: Lesson) {
   else if (l.i < 4 || (l.i >= 24 && l.i <= 26) || (l.i >= 33 && l.i <= 36)) pitch = -0.37
   else pitch = -0.16
   waypoint = undefined
-  third = false
+  setPerspective('first')
   target = l
-  equip(l.tool, false)
+  equip(l.tool)
   close()
 }
 function lesson(l: Lesson, back = '') {
@@ -588,24 +594,9 @@ el('straight').onclick = studio.resetView
 function use(right = false) {
   if (menu || film) return
   const l = working ?? target
-  if (!l) {
-    const action = free.interact(pos, slot, right)
-    if (action) {
-      if (action === 'ok') {
-        swing = 1
-        sound(right ? 140 : 80, 0.19, 0.083, 0, 'triangle')
-      } else toast(action)
-      return
-    }
-  }
   if (right) {
     if (l || nearby) lesson((l || nearby)!)
-    else if (slot === 8) journal()
     else toast('Move closer to a station')
-    return
-  }
-  if (!l && slot === 8) {
-    journal()
     return
   }
   if (!l) {
@@ -619,7 +610,7 @@ function use(right = false) {
   workPaused = false
   if (working) workCaption(l)
   if (change !== 'step') return
-  if (slot !== l.tool) equip(l.tool, false)
+  if (slot !== l.tool) equip(l.tool)
   swing = 0
   const n = action.goal
   if (l.i !== 25) sound(240 + n * 50, 0.2, 0.08, 0, 'triangle')
@@ -630,19 +621,26 @@ function use(right = false) {
   }
 }
 el('settings').onclick = el('help').onclick = settings
-el('bag').onclick = inventory
 el('map').onclick = () => journal(true)
 el('progress').onclick = () => journal()
-el('pov').onclick = () => {
-  third = !third
+function setPerspective(view: Perspective) {
+  perspective = view
+  hud.dataset.perspective = view
+  const names = { first: 'First person', rear: 'Rear view', front: 'Front view' }
+  el('pov').title = 'Perspective · ' + names[view]
+  sceneChanged = true
 }
-toolButtons.forEach(
-  (btn, i) =>
-    (btn.onclick = () => {
-      equip(i)
-      if (i === 8) journal()
-    }),
-)
+function cyclePerspective() {
+  toastUntil = 0
+  setPerspective(nextPerspective(perspective))
+}
+setPerspective('first')
+el('character').onclick = pickCharacter
+function updateCharacterLabel() {
+  el('character').title = characters[player.id].name + ' · Choose a character (P)'
+}
+updateCharacterLabel()
+el('pov').onclick = cyclePerspective
 document.addEventListener(
   'pointerdown',
   () => {
@@ -663,7 +661,7 @@ document.addEventListener('keydown', (e) => {
   if (menu) {
     if (
       k === 'Escape' ||
-      (k === 'KeyE' && menu === 'inventory') ||
+      (k === 'KeyP' && menu === 'characters') ||
       (k === 'KeyM' && menu === 'map') ||
       (k === 'KeyJ' && menu === 'journal')
     )
@@ -680,12 +678,9 @@ document.addEventListener('keydown', (e) => {
     if (k === 'KeyF') return use(true)
     if (/^(Key[WASD]|Arrow|Tab|Digit)/.test(k)) leaveWork(true)
   }
-  if (k === 'Tab') {
-    third = !third
-    return
-  }
+  if (k === 'Tab') return cyclePerspective()
+  if (k === 'KeyP') return pickCharacter()
   if (k === 'KeyV' && nearby) return demo(nearby)
-  if (k === 'KeyE') return inventory()
   if (k === 'KeyJ') return journal()
   if (k === 'KeyM') return journal(true)
   if (k === 'Slash') return settings()
@@ -695,10 +690,6 @@ document.addEventListener('keydown', (e) => {
   }
   if (k === 'KeyF') return use(true)
   if (k === 'Enter') return use()
-  if (/^Digit[1-9]$/.test(k)) {
-    equip(+k.slice(-1) - 1)
-    return
-  }
   keys.add(k)
 })
 document.addEventListener('keyup', (e) => keys.delete(e.code))
@@ -713,7 +704,6 @@ canvas.addEventListener(
     if (menu || film) return
     e.preventDefault()
     if (working) return studio.magnify(Math.exp(-e.deltaY * 0.0015))
-    equip((slot + Math.sign(e.deltaY) + 9) % 9)
   },
   { passive: false },
 )
@@ -747,11 +737,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 canvas.addEventListener('pointerdown', (e) => {
   if (film || menu) return
   const locked = !!document.pointerLockElement
-  if (e.button === 1) {
-    const block = free.pick()
-    if (block !== undefined) equip(block)
-    return
-  }
+  if (e.button === 1) return
   if (locked) {
     use(e.button === 2)
     return
@@ -878,26 +864,13 @@ function view() {
     sneak = keys.has('ShiftLeft') || keys.has('ShiftRight')
   const wave = Math.sin(bob) * walk,
     bounce = Math.cos(2 * bob) * walk
-  cam.position.copy(pos)
-  cam.position.y += (sneak ? 1.36 : 1.66) + bounce * 0.036
-  cam.rotation.set(pitch, yaw, wave * 0.006, 'YXZ')
-  player.group.visible = third
-  if (third) {
+  framePlayer(cam, eye, perspective, pos, yaw, pitch, sneak, wave, bounce, floorAt)
+  player.group.visible = perspective !== 'first'
+  if (player.group.visible) {
     player.group.position.copy(pos)
     player.group.rotation.y = yaw + Math.PI
     player.group.scale.y = sneak ? 0.83 : 1
-    player.limbs.forEach(
-      (limb, i) =>
-        (limb.rotation.x = wave * (i === 0 || i === 3 ? 1 : -1) * 0.66 + (i === 3 ? strike : 0)),
-    )
-    cam.getWorldDirection(dir)
-    cam.position.y += 0.9
-    for (let n = 1; n < 23; n++) {
-      const next = aim.copy(cam.position).addScaledVector(dir, -0.215)
-      if (next.y < 0.25 + floorAt(next.x, next.z, 0.1)) break
-      cam.position.copy(next)
-    }
-    cam.rotateX(-0.067)
+    player.pose(wave, strike, clock)
   }
   hand.scale.setScalar(Math.min(1, 0.55 + cam.aspect * 0.49))
   hand.position.set(
@@ -944,14 +917,13 @@ function run() {
   tickWorkshop(elapsed, clock, pos)
   if (!menu) {
     updateHUD()
-    if (!target) free.aim(cam, pos, slot)
-    else free.hide()
+    savedBlocks.hide()
   }
   tickWorld(clock, pos)
 
   renderer.clear()
   renderer.render(scene, cam)
-  if (!third && !keys.has('KeyC') && !target) {
+  if (perspective === 'first' && !keys.has('KeyC')) {
     renderer.clearDepth()
     renderer.render(handScene, handCam)
   }

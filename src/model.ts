@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { deerBody, deerCoat, mapHide } from './deer'
 import { Strands } from './strand'
 import { forms } from './sculpt'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -25,19 +26,56 @@ function weave() {
     const x = i % size,
       y = i >> 8,
       over = ((x >> 2) + (y >> 2)) % 2
-    const value = [142, 224, 253, 208][(over ? x : y) % 4] + Math.sin(i * 43) * 7
+    const value = [157, 222, 247, 204][(over ? x : y) % 4] + Math.sin(i * 43) * 7
     data.set([value, value, value, 255], i * 4)
   }
+  const map = new T.DataTexture(data, size, size)
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.anisotropy = 4
+  map.generateMipmaps = true
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.0011, roughness: 0.94 })
+}
+// Layer fine fibres over the larger sculpted locks. The shtreimel is combed
+// diagonally around the crown, while the hair falls in loose waves.
+function fibres(swept: boolean) {
+  const size = 512,
+    data = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const u = (x / size) * Math.PI * 2,
+        v = (y / size) * Math.PI * 2
+      const line = swept
+        ? v + 0.17 * Math.sin(u + v) + 0.06 * Math.cos(2 * u - v)
+        : u + 0.04 * Math.sin(2 * v + u) + 0.022 * Math.sin(4 * v + 2 * u)
+      const grain =
+        Math.sin(143 * line + 2 * Math.sin(u + v)) +
+        Math.sin(83 * line + Math.cos(3 * u)) +
+        Math.cos(191 * line)
+      const value = Math.min(255, 195 + grain * 23 + 18 * Math.sin(17 * line))
+      data.set([value, value, value, 255], 4 * (y * size + x))
+    }
   const map = new T.DataTexture(data, size, size)
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.generateMipmaps = true
   map.minFilter = T.LinearMipmapLinearFilter
   map.magFilter = T.LinearFilter
   map.needsUpdate = true
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.012, roughness: 1 })
+  return new T.MeshStandardMaterial({
+    map,
+    bumpMap: map,
+    bumpScale: 0.00048,
+    roughness: swept ? 0.51 : 0.79,
+  })
 }
+const mineral = texture('mineral')
+const oak = texture('rough_wood')
 export const paint = {
   cloth: weave(),
+  hair: fibres(false),
+  fur: fibres(true),
   leather: new T.MeshStandardMaterial({
     map: texture('white_plaster_rough_01', 2, 1.4),
     bumpMap: texture('white_plaster_rough_01', 3, 2),
@@ -45,17 +83,42 @@ export const paint = {
     roughness: 0.63,
   }),
   pelt: new T.MeshStandardMaterial({
-    color: '#aa6837',
+    map: deerCoat(),
+    roughness: 0.92,
     side: T.DoubleSide,
     bumpMap: texture('white_plaster_rough_01'),
-    bumpScale: 0.03,
+    bumpScale: 0.003,
   }),
-  glaze: new T.MeshStandardMaterial({ roughness: 0.23 }),
-  brass: new T.MeshStandardMaterial({ metalness: 0.43, roughness: 0.28 }),
+  skin: new T.MeshStandardMaterial({ roughness: 0.68 }),
+  eye: new T.MeshStandardMaterial({ roughness: 0.21 }),
+  hide: new T.MeshStandardMaterial({
+    bumpMap: texture('white_plaster_rough_01', 1.3, 1.3),
+    bumpScale: 0.004,
+    roughness: 0.54,
+  }),
+  glaze: new T.MeshStandardMaterial({ roughness: 0.31, bumpMap: mineral, bumpScale: 0.00015 }),
+  brass: new T.MeshStandardMaterial({
+    metalness: 0.36,
+    roughness: 0.3,
+    bumpMap: mineral,
+    bumpScale: 0.00019,
+  }),
   matte: new T.MeshStandardMaterial({ roughness: 0.85 }),
-  wood: surface('rough_wood'),
+  wood: new T.MeshStandardMaterial({ map: oak, bumpMap: oak, bumpScale: 0.004, roughness: 0.7 }),
+  mineral: new T.MeshStandardMaterial({
+    color: new T.Color(1.49, 1.49, 1.49),
+    map: mineral,
+    bumpMap: mineral,
+    bumpScale: 0.003,
+    roughness: 0.94,
+  }),
   bark: surface('tree_bark_03', 1, 2),
   soil: surface('farm_soil'),
+  pasture: new T.MeshStandardMaterial({
+    map: texture('grass_ground'),
+    color: new T.Color(0.81, 1.57, 0.89),
+    roughness: 1,
+  }),
   plaster: surface('white_plaster_rough_01', 2, 2),
   stone: surface('old_stone_wall', 2, 1),
   mill: surface('old_stone_wall', 6, 3),
@@ -65,7 +128,12 @@ export const paint = {
     bumpScale: 0.018,
     roughness: 0.96,
   }),
-  steel: new T.MeshStandardMaterial({ metalness: 0.38, roughness: 0.35 }),
+  steel: new T.MeshStandardMaterial({
+    metalness: 0.32,
+    roughness: 0.32,
+    bumpMap: mineral,
+    bumpScale: 0.00028,
+  }),
   light: new T.MeshBasicMaterial(),
   vapor: new T.MeshBasicMaterial({ transparent: true, opacity: 0.15, depthWrite: false }),
   leaf: new T.MeshLambertMaterial({ side: T.DoubleSide }),
@@ -77,6 +145,7 @@ const lathe = (points: number[][], n = 48) =>
   )
 const geometry = {
   ...forms,
+  deerBody: deerBody(),
   bowl: lathe([
     [0, 0],
     [0.23, 0],
@@ -119,6 +188,7 @@ const geometry = {
   bud: new T.IcosahedronGeometry(0.5, 1),
   board: new T.BoxGeometry(),
   round: new RoundedBoxGeometry(1, 1, 1, 1, 0.085),
+  fibre: new T.ConeGeometry(0.5, 1, 4),
   pole: new T.CylinderGeometry(0.5, 0.5, 1, 10),
   barrel: new T.CylinderGeometry(0.5, 0.46, 1, 32),
   twig: new T.CylinderGeometry(0.3, 0.5, 1, 7),
@@ -282,7 +352,8 @@ export class Model {
   // A flexible skin needs connected triangles and shared normals across its folds.
   skin?: (u: number, v: number) => Point
   private updateSkin(parent: T.Object3D) {
-    let surface = parent.children.find((o) => o.name === 'pelt') as T.Mesh<T.PlaneGeometry> | undefined
+    let surface = parent.children.find((o) => o.name === 'pelt') as
+      T.Mesh<T.PlaneGeometry> | undefined
     if (!this.skin) {
       if (surface) surface.visible = false
       return
@@ -291,6 +362,7 @@ export class Model {
       h = 52
     if (!surface) {
       surface = new T.Mesh(new T.PlaneGeometry(1, 1, w, h), paint.pelt)
+      mapHide(surface.geometry)
       surface.name = 'pelt'
       surface.receiveShadow = surface.castShadow = true
       parent.add(surface)
@@ -299,7 +371,8 @@ export class Model {
     const geo = surface.geometry,
       pos = geo.attributes.position
     for (let row = 0; row <= h; row++)
-      for (let col = 0; col <= w; col++) pos.setXYZ(row * (w + 1) + col, ...this.skin(col / w, row / h))
+      for (let col = 0; col <= w; col++)
+        pos.setXYZ(row * (w + 1) + col, ...this.skin(col / w, row / h))
     pos.needsUpdate = true
     geo.computeVertexNormals()
     geo.computeBoundingSphere()

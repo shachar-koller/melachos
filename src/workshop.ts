@@ -1,3 +1,4 @@
+import { boot, portrait } from './figures'
 import { hand, motion } from './actions'
 import { crop, bread } from './grain'
 import { textile } from './fibers'
@@ -22,7 +23,32 @@ function table(m: Model, drop = 0) {
       m.rod(x, 0.43 - drop / 2, z, 0.5 * x, 0.85 - drop, z, 0.091, wood, 'wood', 'board')
     }
   for (const z of [-0.49, 0.49]) m.beam(0, 0.767 - drop, z, 2, 0.14, 0.079, wood)
-  for (let j = -2; j <= 2; j++) m.beam(0, 0.864 - drop, j * 0.264, 2.18, 0.105, 0.261, oak)
+  const top = 0.864 - drop
+  const boards = ['#e9b97f', '#efbe8e', '#e7ac73', '#eeb77c', '#e9af72']
+  for (let j = -2; j <= 2; j++) {
+    m.shape(
+      'plank',
+      0,
+      top,
+      j * 0.264,
+      2.18,
+      0.105,
+      0.261,
+      boards[j + 2],
+      'wood',
+      0,
+      j % 2 ? PI : 0,
+    )
+    if (m.detail)
+      for (const k of [-1, 1])
+        m.shape('disk', 0.998 * k, top + 0.052, j * 0.264, 0.033, 0.004, 0.033, '#68432b', 'wood')
+  }
+  // Mortised end rails and a narrow brass strip under the working surface.
+  for (const k of [-1, 1]) {
+    m.beam(k * 0.84, top - 0.122, 0, 0.102, 0.126, 1.09, wood)
+    m.beam(0, top - 0.078, k * 0.612, 2.156, 0.052, 0.062, '#9c6038')
+    m.shape('timber', 0, top - 0.075, k * 0.644, 2.125, 0.011, 0.006, '#d79945', 'brass')
+  }
 }
 function pen(m: Model, p: number, time: number) {
   animal(m, true, 0, 0, 0, 0.42 * (1 - Math.cos(time * 3)))
@@ -140,8 +166,7 @@ function slaughter(m: Model, p: number, time: number) {
   }
   const [x, y, z] = motion('workShirt', p)
   const cloth = '#215571',
-    skin = '#d89162',
-    hair = '#49312a'
+    skin = '#d99568'
   const reach = easeAction((p - 1) / 0.34) * (1 - easeAction((p - 1.59) / 0.39))
   const lean = 0.044 * reach
   for (const k of [-1, 1]) {
@@ -151,22 +176,10 @@ function slaughter(m: Model, p: number, time: number) {
     m.rod(u, y - 0.257, z, ...knee, 0.196, '#38434a', 'matte', 'linenSleeve')
     m.oval(...knee, 0.184, 0.185, 0.184, '#38434a')
     m.rod(...knee, ...foot, 0.167, '#38434a')
-    m.oval(...foot, 0.163, 0.163, 0.276, dark)
+    boot(m, foot[0], 0, foot[2])
   }
-  m.shape('workShirt', x, y, z, 1, 1, 1, cloth, 'cloth', -0.133, 0.29)
-  m.shape(
-    'round',
-    x + 0.046,
-    y - 0.052,
-    z + 0.132,
-    0.335,
-    0.559,
-    0.04,
-    '#ead9b9',
-    'linen',
-    -0.133,
-    0.29,
-  )
+  m.shape('tunic', x, y, z, 1, 1, 0.92, cloth, 'cloth', -0.133, 0.29)
+  m.shape('apron', x, y, z, 1, 1, 1.09, '#e1bd84', 'cloth', -0.133, 0.29)
   for (const k of [-1, 1])
     m.rod(
       x + 0.046 + 0.093 * k,
@@ -183,25 +196,18 @@ function slaughter(m: Model, p: number, time: number) {
     hy = y + 0.459 - lean,
     hz = z + 0.061
   m.rod(x + 0.023, y + 0.24, z, hx, hy, hz, 0.157, skin)
-  m.oval(hx, hy, hz, 0.321, 0.389, 0.323, skin)
-  m.oval(hx - 0.028, hy + 0.079, hz - 0.048, 0.347, 0.302, 0.309, hair)
-  m.oval(hx - 0.036, hy + 0.198, hz - 0.052, 0.279, 0.128, 0.263, '#183047', -0.23, 0.2, 0.19)
-  m.oval(hx + 0.066, hy - 0.112, hz + 0.055, 0.264, 0.237, 0.219, hair, -0.16)
-  m.oval(hx + 0.117, hy - 0.069, hz + 0.11, 0.159, 0.109, 0.115, skin)
-  m.oval(hx + 0.124, hy - 0.036, hz + 0.12, 0.058, 0.081, 0.069, skin)
-  for (const k of [-1, 1]) {
-    const a = 0.78 + k * 0.435
-    m.oval(hx + 0.155 * Math.sin(a), hy + 0.014, hz + 0.155 * Math.cos(a), 0.02, 0.028, 0.022, ink)
-    m.oval(hx - 0.123 * k, hy - 0.013, hz + 0.098 * k, 0.061, 0.094, 0.056, skin)
-  }
+  portrait(m, [hx, hy, hz], 0.69, 0.24 + 0.25 * reach)
   // Keep the action in silhouette against the intact hide.
   const left: Point = [x - 0.194, y + 0.21, z + 0.054]
   const elbow: Point = [x - 0.394, y - 0.063, z + 0.087]
+  m.oval(...left, 0.157, 0.15, 0.161, cloth)
+  m.oval(...elbow, 0.131, 0.139, 0.131, cloth)
   m.rod(...left, ...elbow, 0.151, cloth, 'cloth', 'linenSleeve')
   m.rod(...elbow, -0.168, 0.995 - 0.412 * lower, -0.114, 0.127, cloth, 'cloth', 'linenSleeve')
   m.oval(-0.159, 1.059 - 0.412 * lower, -0.095, 0.166, 0.101, 0.158, skin)
   const shoulder: Point = [x + 0.22, y + 0.174, z - 0.044]
   const joint: Point = [0.542 + lean, y + 0.071 - 0.064 * reach, z + 0.212]
+  m.oval(...shoulder, 0.155, 0.157, 0.153, cloth)
   m.rod(...shoulder, ...joint, 0.158, cloth, 'cloth', 'linenSleeve')
   m.oval(...joint, 0.144, 0.148, 0.148, cloth)
   const withdraw = easeAction((p - 1.68) / 0.32)
@@ -607,8 +613,8 @@ function masonry(m: Model, i: number, p: number) {
     [0.66, 2, 1, 0],
     [0, 2, 1, 1],
   ]
-  m.shape('round', 0, 0.072, 0, 2.19, 0.144, 0.776, '#756957', 'linen')
-  m.shape('round', 0, 0.149, 0, 2.102, 0.035, 0.692, '#a29480', 'linen')
+  m.shape('round', 0, 0.072, 0, 2.19, 0.144, 0.776, '#756957', 'mineral')
+  m.shape('round', 0, 0.149, 0, 2.102, 0.035, 0.692, '#a29480', 'mineral')
   for (const side of [-1, 1]) {
     const x = side * 1.465
     for (const k of [-1, 1]) m.beam(x + k * 0.25, 0.04, 0, 0.09, 0.08, 1.23, dark)
@@ -643,7 +649,7 @@ function masonry(m: Model, i: number, p: number) {
         0.033,
         0.531,
         '#e4d7ba',
-        'linen',
+        'mineral',
       )
       if (f > 0.77 && dest - width / 2 > -0.98) {
         const height = 0.354 * easeAction((f - 0.77) / 0.23)
@@ -656,7 +662,7 @@ function masonry(m: Model, i: number, p: number) {
           height,
           0.529,
           '#e4d7ba',
-          'linen',
+          'mineral',
         )
       }
     }
@@ -669,7 +675,7 @@ function masonry(m: Model, i: number, p: number) {
       0.364,
       0.556,
       moving ? '#ffbd43' : colors[j % 5],
-      'linen',
+      'mineral',
     )
     // The cut faces carry the same little pits from pallet to wall.
     if (m.detail)
@@ -735,7 +741,7 @@ function hearth(m: Model, i: number, p: number, t: number) {
   const fuel = easeAction((p - 1.51) / 0.47)
   const fire = damping ? 1 - easeAction((p - 0.36) / 1.16) : 0.44 * catchFire + 0.56 * fuel
   const coals = damping ? 1 - easeAction((p - 0.78) / 1.11) : catchFire
-  m.shape('disk', 0, 0.045, 0, 1.55, 0.09, 1.55, '#55413b', 'linen')
+  m.shape('disk', 0, 0.045, 0, 1.55, 0.09, 1.55, '#55413b', 'mineral')
   for (let j = 0; j < 13; j++) {
     const a = (j * PI * 2) / 13
     m.shape(
@@ -747,7 +753,7 @@ function hearth(m: Model, i: number, p: number, t: number) {
       0.215 + 0.051 * noise(j),
       0.23,
       j % 3 ? grey : '#615655',
-      'linen',
+      'mineral',
       0.047 * Math.sin(j),
       a,
     )
@@ -959,7 +965,7 @@ function hearth(m: Model, i: number, p: number, t: number) {
 function stone(m: Model, p: number) {
   const face = '#c8b69d',
     top = 1.406
-  m.shape('ashlar', 0, 1.162, 0, 1.376, 0.488, 0.782, face, 'linen')
+  m.shape('ashlar', 0, 1.162, 0, 1.376, 0.488, 0.782, face, 'mineral')
   // A dressed border surrounds the parallel tooling marks on the block.
   for (let k = 0; k < 32; k++) {
     const x = -0.592 + k * 0.038
@@ -972,7 +978,19 @@ function stone(m: Model, p: number) {
   const x = 0.474 + 0.387 * flight,
     z = 0.15 + 0.262 * flight
   const y = top + 0.046 + 0.319 * flight - 0.779 * flight * flight
-  m.shape('stoneChip', x, y, z, 0.281, 0.214, 0.261, '#b49d80', 'linen', -flight * 4.4, flight * 3)
+  m.shape(
+    'stoneChip',
+    x,
+    y,
+    z,
+    0.281,
+    0.214,
+    0.261,
+    '#b49d80',
+    'mineral',
+    -flight * 4.4,
+    flight * 3,
+  )
   if (flight > 0)
     for (let j = 0; j < 14; j++) {
       const u = clamp(flight * (1 + noise(j) * 0.4))
@@ -988,7 +1006,7 @@ function stone(m: Model, p: number) {
         0.037,
         0.051,
         face,
-        'linen',
+        'mineral',
         u * j,
       )
     }
@@ -1128,11 +1146,11 @@ function parcel(m: Model, p: number) {
         0.066,
         0.237,
         ['#9d958b', '#b6aea1', '#8f8986'][(j + 2 + k * 2) % 3],
-        'linen',
+        'mineral',
       )
     }
   for (let j = 0; j < 5; j++)
-    m.shape('round', 0.143 + j * 0.199, 1.068, -0.537, 0.196, 0.081, 0.151, '#5b6265', 'linen')
+    m.shape('round', 0.143 + j * 0.199, 1.068, -0.537, 0.196, 0.081, 0.151, '#5b6265', 'mineral')
   m.shape('round', 0, 1.023, 0, 0.106, 0.202, 1.127, '#dc9234', 'brass')
   const lift = easeAction((p - 0.09) / 0.91),
     cross = easeAction((p - 1) / 0.63),

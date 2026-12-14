@@ -31,17 +31,19 @@ export function hand(
     at[2] + scale * (-Math.sin(yaw) * x + Math.cos(yaw) * z),
   ]
   const grip = opening === 'grip'
-  const wrist = grip ? pos(0, 0.079, -0.133) : pos(0, 0.19, -0.184)
+  const wrist = grip ? pos(0, 0.074, -0.119) : pos(0.011, 0.176, -0.16)
   const cuff = grip ? pos(0, 0.124, -0.223) : pos(0, 0.239, -0.275)
   const end = elbow ?? (grip ? pos(0, 0.204, -0.426) : pos(0, 0.356, -0.503))
   const width = scale * (grip ? 0.124 : 0.102)
-  m.rod(...wrist, ...cuff, width * 0.84, skin)
+  m.rod(...wrist, ...cuff, width * 1.04, skin, 'skin', 'wrist')
   m.rod(...cuff, ...end, width * 1.27, sleeve, 'cloth', 'linenSleeve')
   const band = (t: number) => cuff.map((x, j) => x + (end[j] - x) * t) as Point
-  m.rod(...band(-0.068), ...band(0.136), width * 1.16, '#ece0bf', 'cloth', 'cuff')
-  m.rod(...band(0.06), ...band(0.085), width * 1.2, sleeve, 'cloth')
+  m.rod(...band(-0.068), ...band(0.136), width * 1.23, '#ead7ac', 'cloth', 'cuff')
+  m.rod(...band(0.041), ...band(0.091), width * 1.38, sleeve, 'cloth', 'disk')
+  for (const t of [0.018, 0.098])
+    m.rod(...band(t), ...band(t + 0.011), width * 1.41, '#dd9d47', 'brass', 'disk')
   if (grip) {
-    m.shape('powerGrip', ...at, scale, scale, scale, skin, 'matte', 0, yaw)
+    m.shape('powerGrip', ...at, scale, scale, scale, skin, 'skin', 0, yaw)
     for (let j = 0; j < 4; j++) {
       const k = 1 - 0.042 * j
       m.shape(
@@ -51,12 +53,12 @@ export function hand(
         scale * k,
         scale,
         skin,
-        'matte',
+        'skin',
         0,
         yaw,
       )
     }
-    m.shape('gripThumb', ...at, scale, scale, scale, skin, 'matte', 0, yaw)
+    m.shape('gripThumb', ...at, scale, scale, scale, skin, 'skin', 0, yaw)
     m.oval(
       ...pos(-0.052, 0.022, 0.102),
       0.031 * scale,
@@ -68,9 +70,9 @@ export function hand(
     )
   } else {
     const gap = opening / scale
-    m.shape('thenar', ...at, scale, scale, scale, skin, 'matte', 0, yaw)
+    m.shape('thenar', ...at, scale, scale, scale, skin, 'skin', 0, yaw)
     for (const finger of ['curled0', 'curled1', 'curled2'] as const)
-      m.shape(finger, ...at, scale, scale, scale, skin, 'matte', 0, yaw)
+      m.shape(finger, ...at, scale, scale, scale, skin, 'skin', 0, yaw)
     for (const k of [-1, 1]) {
       // Open around the base of each digit, keeping it in the palm.
       const pivot = k < 0 ? 0.151 : 0.124
@@ -88,7 +90,7 @@ export function hand(
         scale,
         scale,
         skin,
-        'matte',
+        'skin',
         angle,
         yaw,
       )

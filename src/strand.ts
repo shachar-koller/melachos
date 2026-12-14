@@ -14,7 +14,9 @@ export class Strands {
   }
   bake(parent: T.Object3D, name: string, material: T.Material, sides: number) {
     if (!this.rings) return
-    let mesh = parent.getObjectByName(name) as T.Mesh<T.BufferGeometry> | undefined
+    // Child limbs own their own strands in a different coordinate space.
+    let mesh = parent.children.find((child) => child.name === name) as
+      T.Mesh<T.BufferGeometry> | undefined
     if (!mesh) {
       mesh = new T.Mesh(new T.BufferGeometry(), material)
       mesh.name = name

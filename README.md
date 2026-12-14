@@ -6,6 +6,8 @@ Explore a 3D village and discover the 39 melachos of Shabbos through weekday exa
 
 Open **Melachos.html** in a WebGL 2 browser. For a local web server, run `npm ci` followed by `npm run dev` and follow the printed localhost link.
 
+Press **P** or tap **Character** to choose Charedi, Chassid, Dati Leumi or the original Villager. New players start as the Chassid. The game saves your choice in this browser. Press **Tab** or tap **Perspective** to cycle through first person, behind your character and facing your character. In the front view, walking forward brings your character toward you. Tools and station actions still follow the direction your character faces.
+
 The first road has bread-making on the left (1–11) and the whole cloth sequence on the right (12–24). Walk up the bread side and back down the cloth side. Cross at the south end to find leather (25–31) and the remaining tables (32–39). You can start anywhere.
 
 Click the sprout label to see the first lesson or click the landscape to capture the mouse and walk to the planting plot. At a table, left-click, press **Enter** or tap **Use** to start the action right there in the village. You can walk around the table, look around or switch perspective while it plays. The tool equips automatically. Click again for the second action. If the first action is still playing, the second will follow it. Click a third time during either step to play the rest at **2×**. Once the result is visible, click once to reset the materials and again to start at normal speed. Your discovery stays saved.
@@ -22,18 +24,18 @@ The gold diamond on the minimap marks your next undiscovered melacha, or the des
 | --- | --- |
 | WASD, mouse | Move and turn |
 | Space, Shift, Ctrl | Jump, sneak, sprint |
-| Tab | Toggle first and third person |
+| Tab | Cycle first person, rear view and front view |
+| P | Choose a character |
 | Hold C | Zoom in and hide your hand, prompt and station label |
 | Q | Enter or leave an interactive close-up at a table |
 | V | Watch the nearby melacha in close-up |
-| E, number keys, wheel | Inventory, select a slot, cycle the hotbar |
 | M, J | Open the map or field book. Select an entry to track it or travel to it |
 | Left click, right click | Perform an action or open the lesson |
 | Enter, F, arrow keys | Keyboard alternatives for left click, right click and look |
 | Esc, ? | Release the mouse or leave an overlay, open controls |
 | Touch | Drag to look, steer with the thumb pad, tap the action buttons |
 
-Away from stations, select wheat, wool or stone and aim at the ground. Right-click to build, left-click to break your blocks and middle-click to copy the targeted material. The village itself stays intact. Progress and up to 500 blocks are saved in the browser. The offline file and localhost have separate saves.
+When you are near a station, the item in your hand changes automatically to match the melacha you are looking at or the closest station.
 
 ## Learning notes
 
@@ -67,7 +69,12 @@ Run `node tests/study.mjs 6 18 22` to check demo controls and save four frames f
 - `src/atlas.ts` draws the shared terrain, minimap and full map.
 - `src/workshop.ts`, `src/grain.ts` and `src/fibers.ts` draw the stations in both modes. Each action uses progress from 0 to 1 or 1 to 2 so seeking back and forth rebuilds the same pose.
 - `src/study.ts` handles close-up camera framing, labels, playback and scrubbing.
-- `src/model.ts`, `src/actors.ts`, `src/world.ts` and `src/nature.ts` generate the models and landscape.
+- `src/model.ts` and `src/sculpt.ts` load and shade the shared meshes. `src/contacts.ts` adds contact shadows in close-ups and demos.
+- `src/perspective.ts` handles the three camera views and keeps front-view aiming aligned with the player.
+- `src/characters.ts` draws the picker from the playable models and stores your choice. `src/wardrobe.ts` supplies their outfits.
+- `src/figures.ts` assembles the player and worker. `src/equipment.ts` builds the first-person hand and station items.
+- `src/actors.ts` poses the animals. `src/deer.ts` supplies a common surface and coat pattern for the deer and the removable hide.
+- `src/world.ts` and `src/nature.ts` generate the village and landscape.
 - `src/build.ts` and `src/blocks.ts` handle player-built blocks.
 - `src/main.ts` handles the camera, input, UI, tutorial sequences and progress.
 
@@ -80,7 +87,12 @@ The editable Blender 4.3.2 files use local coordinates. Keep the object names an
 | `art/workshop.blend` | Animal bodies, spindle, shared tools and flexible cloth and leather | `src/workshop-meshes.json` |
 | `art/textiles.blend` | Fleece, comb, shuttle, bobbin, loom supports, needle and cord guides | `src/textile-meshes.json` |
 | `art/exhibits.blend` | Crops, baking tools, textile fittings, hide work, writing, stonework, fire and carrying | `src/exhibit-meshes.json` |
-| `art/actions.blend` | Hands, tools, gate, worker and eight animation tracks shared by nine lessons | `src/action-meshes.json` and `src/action-tracks.json` |
+| `art/actions.blend` | Hands, tools, gate, worker control and eight animation tracks shared by nine lessons | `src/action-meshes.json` and `src/action-tracks.json` |
+| `art/figures.blend` | Face, hair, payos, short and full beards, hats, tailored sleeves, pockets, buttons, footwear, wrist, seed pouch, hoe blade and wheat leaves | `src/figure-meshes.json` |
+
+The character models use original geometry and procedural textures. Clothing references from Wikimedia Commons include the [shtreimel](https://commons.wikimedia.org/wiki/File:Shtreimel.jpg), [fur rim](https://commons.wikimedia.org/wiki/File:Yoav_0681.jpg), [long coats](https://commons.wikimedia.org/wiki/File:Grand_Rebbes.jpg), [fedora](https://commons.wikimedia.org/wiki/File:Borsalino_fedora.jpg), [Charedi dress in Jerusalem](https://commons.wikimedia.org/wiki/File:Haredi_(Orthodox)_Jewish_Couples_at_Bus_Stop_-_Outside_Old_City_-_Jerusalem_(5684561290).jpg), [knitted kippah](https://commons.wikimedia.org/wiki/File:Kippa.jpg) and [techelet](https://commons.wikimedia.org/wiki/File:Tzitzit_tchelet.jpg). The game runs offline without fetching these photos.
+
+The game includes the baked stone and clay texture. To regenerate it, run `python3 scripts/surface.py` with Pillow installed.
 
 In the Actions scene, frames 0, 100 and 200 are the start, the end of the first action and the result. Edit the local location curves in the Graph Editor. The stage parents arrange the parts for viewing. The exporter samples the local positions on every frame. The pick control follows the stone, and the turns control sets the knot phase, hand lift and finger opening. Matir plays those movements backwards. The game interpolates the samples and calculates the cloth, cord, grain and hand contacts from the same progress in both modes.
 
@@ -91,14 +103,16 @@ blender -b art/workshop.blend --python-exit-code 1 -P scripts/model-assets.py --
 blender -b art/textiles.blend --python-exit-code 1 -P scripts/textiles.py -- export
 blender -b art/exhibits.blend --python-exit-code 1 -P scripts/exhibits.py -- export
 blender -b art/actions.blend --python-exit-code 1 -P scripts/actions.py -- export
+blender -b art/figures.blend --python-exit-code 1 -P scripts/figures.py -- export
 node tests/meshes.mjs
 node tests/actions.mjs
 node tests/playback.mjs
 node tests/knot.mjs
+node tests/perspective.mjs
 npm run build
 ```
 
-The mesh test checks closed surfaces, triangle orientation and collapsed faces after compression. The knot test checks the length of each cord and clearance between them throughout the motion. Use Node 24 or later to run the knot test directly against TypeScript. Playing and building the game use the saved meshes and require no Blender installation.
+The mesh test checks closed surfaces, triangle orientation, collapsed faces after compression and alignment between the deer and hide. The knot test checks the length of each cord and clearance between them throughout the motion. Use Node 24 or later to run the mesh, knot and perspective tests directly against TypeScript. Playing and building the game use the saved meshes and require no Blender installation.
 
 ## Credits
 

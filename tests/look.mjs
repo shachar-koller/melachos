@@ -19,6 +19,14 @@ try {
     await page.waitForSelector('#marker:not([hidden])', { timeout: 7000 })
     await page.waitForTimeout(550)
     await page.screenshot({ path: 'screenshots/' + (mobile ? 'mobile' : 'desktop') + '.png' })
+    if (mobile) {
+      await page.tap('#character')
+      await page.tap('[data-character="chassid"]')
+      for (const view of ['rear', 'front', 'first']) {
+        await page.tap('#pov')
+        assert.equal(await page.getAttribute('#hud', 'data-perspective'), view)
+      }
+    }
     await page.locator('#marker .panel').click({ timeout: 5000 })
     await page.locator('#demo').click({ timeout: 5000 })
     await page.waitForTimeout(1000)

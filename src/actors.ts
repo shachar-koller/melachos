@@ -1,14 +1,13 @@
-import * as T from 'three'
+import { flankPoint, hideRest } from './deer'
 import { Model, noise } from './model'
 const umber = '#5a3830',
   black = '#281f1b',
-  cream = '#f1e4cc',
-  skin = '#b1774d'
+  cream = '#f1e4cc'
 export const clamp = (v: number) => Math.max(0, Math.min(1, v))
 export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, breath = 0) {
   const oval = m.oval.bind(m),
     rod = m.rod.bind(m)
-  const coat = deer ? '#a26437' : '#b98a65'
+  const coat = deer ? '#ad572b' : '#b98a65'
   const down = clamp(pose),
     still = clamp(pose - 1)
   const y = (deer ? 0.92 : 0.69) - (deer ? 0.58 : 0.39) * down
@@ -24,49 +23,114 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
       w - 0.036,
       0.033,
       deer ? 2.6 : 1.74,
-      '#5d7454',
-      'linen',
+      '#ffffff',
+      'pasture',
     )
+    // Keep the grass on the outer edges, clear of the fleece and hide.
+    for (let j = 0; j < 24; j++) {
+      const side = j % 2 ? 1 : -1
+      const x = side * (w / 2 - 0.079 - 0.124 * noise(j))
+      const z = (deer ? 2.32 : 1.49) * (noise(j + 121) - 0.5) + (deer ? 0.27 : 0.17)
+      for (let k = 0; k < 5; k++)
+        m.shape(
+          'shoot',
+          x,
+          0.002,
+          z,
+          0.084,
+          0.054 + 0.083 * noise(j * 7 + k),
+          0.095,
+          k % 2 ? '#7f9a33' : '#a3ad40',
+          'matte',
+          0,
+          k * 2.4 + j,
+          0.19,
+        )
+      if (j % 4 < 2)
+        m.shape(
+          'stoneChip',
+          x - 0.072 * side,
+          0.011,
+          z + 0.054,
+          0.087,
+          0.057,
+          0.079,
+          '#948569',
+          'mineral',
+          j,
+          0.28 * j,
+        )
+    }
   }
-  // Hindquarters, chest and four articulated legs.
+  // Offset the far feet so the weight is distributed over all four legs.
+  // As the body settles, the knees fold out and the hind hocks tuck under.
   for (const k of [-1, 1])
     for (const r of [-1, 1]) {
-      const x = k * 0.41,
-        z = r * 0.148,
-        bend = k === 1 ? 1 : -1
-      const joint = x + (k === 1 ? 0.012 : -0.09) + 0.24 * bend * down,
-        ankle = x - 0.007 * bend + 0.22 * down
-      const knee = y * 0.48
-      rod(x, y + 0.058, z * 0.78, joint, knee, z, k === 1 ? 0.187 : 0.224, coat, 'matte', 'haunch')
-      oval(joint, knee, z, 0.075, 0.099, 0.084, coat)
-      rod(joint, knee, z, ankle, 0.106, z, 0.081, coat, 'matte', 'pastern')
-      m.shape('hoof', ankle + 0.028, 0.059, z, 0.126, 0.105, 0.082, black, 'matte', -0.12)
+      const front = k === 1,
+        x = k * 0.407,
+        z = r * 0.143
+      const stride = r * k * (deer ? 0.054 : 0.036) * (1 - down)
+      const joint = x + (front ? 0.018 : -0.098) + 0.208 * k * down + stride * 0.38
+      const ankle = x + (front ? 0.006 : -0.043) + 0.187 * down + stride
+      const knee = y * (front ? 0.48 : 0.46)
+      const leg = deer ? '#99512e' : '#9e7152'
+      const sock = deer ? '#6c3824' : '#674838'
+      const pastern = 0.165 - 0.054 * down
+      const upper = front ? 0.211 : 0.262
+      rod(x, y + 0.115, z * 0.76, joint, knee, z, upper, coat, 'linen', 'haunch')
+      oval(joint, knee, z, 0.085, 0.107, 0.086, leg)
+      rod(joint, knee + 0.016, z, ankle, pastern, z, 0.083, leg, 'matte', 'pastern')
+      oval(ankle, pastern, z, 0.076, 0.083, 0.071, sock)
+      rod(ankle, pastern, z, ankle + 0.022, 0.073, z, 0.074, sock)
+      for (const toe of [-1, 1])
+        m.shape(
+          'hoof',
+          ankle + 0.039,
+          0.051,
+          z + 0.021 * toe,
+          0.117,
+          0.091,
+          0.042,
+          black,
+          'matte',
+          -0.093,
+          -toe * 0.043,
+        )
     }
-  oval(0, y - 0.084, 0, 1.05, 0.436, 0.45, deer ? '#e4c19c' : cream)
-  oval(-0.657, y + 0.116, -0.01, 0.135, 0.265, 0.125, cream, -0.57)
-  // The chest and its markings expand together. A neutral model underneath
-  // the removable coat keeps the separation diagram non-graphic.
-  const rise = deer ? breath * 0.061 : 0
-  if (deer) oval(0, y + 0.032 + rise / 2, 0, 1.31, 0.554 + rise, 0.55 + rise, peel ? '#c8ae8d' : coat)
-  else m.shape('flank', 0, y, 0, 1, 1, 1, coat, 'linen')
+  if (deer) {
+    const rise = breath * 0.085
+    m.shape(
+      'deerBody',
+      0,
+      y + rise * 0.225,
+      0,
+      1,
+      1 + rise,
+      1 + rise,
+      peel ? '#c8ae8d' : '#ffffff',
+      peel ? 'linen' : 'pelt',
+    )
+    m.shape('seed', -0.664, y + 0.118, 0, 0.117, 0.254, 0.143, '#f7dfac', 'linen', 0.59)
+    m.shape('seed', -0.65, y + 0.151, 0, 0.082, 0.228, 0.13, '#703718', 'linen', 0.65)
+  } else {
+    oval(-0.657, y + 0.116, -0.01, 0.135, 0.265, 0.125, cream, -0.57)
+    m.shape('flank', 0, y, 0, 1, 1, 1, coat, 'linen')
+  }
   if (peel > 0) {
     m.skin = (u, v) => {
-      const theta = 3.02 * v - 1.32
+      const { x, angle } = hideRest(u, v)
       const across = 2 * u - 1
       const open = clamp((peel - v * 1.31) / 0.69)
       const lift = open * open * (3 - 2 * open)
       const settle = clamp((peel - 1.24) / 0.76)
-      const w = 0.55 + 0.066 * Math.cos(v * Math.PI * 4) - 0.035 * Math.cos(v * Math.PI * 8)
-      const x = w * across
-      const radius = 0.29 * Math.sqrt(1 - (x / 0.666) ** 2)
-      const height = y + 0.032 + radius * Math.sin(theta)
+      const [, height, depth] = flankPoint(x, angle, 0.009)
       const arc = Math.sin(lift * Math.PI)
       return [
         x * (1 + 0.12 * lift) - 0.154 * lift,
-        height * (1 - lift) +
+        (y + height) * (1 - lift) +
           lift * (0.035 + (0.29 + 0.052 * Math.cos(across * 4)) * (1 - settle)) +
           arc * 0.39,
-        radius * Math.cos(theta) * (1 - lift) + lift * (1.225 - 0.79 * v) + arc * 0.09,
+        depth * (1 - lift) + lift * (1.225 - 0.79 * v) + arc * 0.09,
       ]
     }
     for (const end of [0, 1]) {
@@ -113,29 +177,11 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
         0.7 * Math.sin(j * 3.7),
       )
     }
-  } else {
-    // Keep the same constellation of spots on the animal and the loose sheet.
-    for (let j = 0; j < 30; j++) {
-      const u = 0.11 + (j % 10) * 0.083 + 0.039 * noise(j)
-      const v = 0.47 + Math.floor(j / 10) * 0.106 + 0.078 * noise(j + 31)
-      const size = 0.035 + 0.023 * noise(j + 71)
-      if (m.skin) {
-        const [x, h, z] = m.skin(u, v)
-        oval(x, h + 0.005, z + 0.005 * (1 - clamp(peel - 1)), size, 0.023, 0.029, cream)
-      } else {
-        const x = (2 * u - 1) * 0.55
-        const radius = Math.sqrt(1 - (x / 0.655) ** 2)
-        const theta = 3.02 * v - 1.32
-        const h = y + 0.032 + rise / 2 + (0.277 + rise / 2) * radius * Math.sin(theta)
-        for (const r of [-1, 1])
-          oval(x, h, r * (0.275 + rise / 2) * radius * Math.cos(theta), size, 0.028, 0.021, cream)
-      }
-    }
   }
   const X = 0.593 + down * 0.168 + still * 0.05,
     Y = y + (deer ? 0.627 : 0.373) - down * 0.29 - still * 0.29
   rod(0.344, y - 0.041, 0, X - 0.014, Y + 0.016, 0, 0.409, coat, 'linen', 'neck')
-  oval(0.426, y + 0.093, 0, 0.405, 0.496, 0.39, coat, -0.23)
+  if (!deer) oval(0.426, y + 0.093, 0, 0.405, 0.496, 0.39, coat, -0.23)
   m.shape(deer ? 'doe' : 'ewe', X, Y, 0, 1, 1, 1, coat, 'linen')
   if (!deer)
     for (let j = 0; j < 16; j++) {
@@ -155,7 +201,7 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
       )
     }
   const nose = X + (deer ? 0.321 : 0.28)
-  oval(nose, Y - 0.1, 0, 0.083, 0.066, 0.14, black, -0.33)
+  m.shape('ball', nose, Y - 0.1, 0, 0.087, 0.071, 0.147, '#291c1a', 'eye', -0.33)
   for (const r of [-1, 1]) {
     oval(nose + 0.03, Y - 0.095, r * 0.043, 0.017, 0.014, 0.025, '#130f0e', -0.33)
     m.curve(
@@ -167,14 +213,14 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
       0.008,
       dark,
     )
-    const angle = deer ? 0.71 : 1.22
+    const angle = deer ? 0.52 + 0.42 * still + 0.053 * breath * r : 1.22
     m.shape(
       'ear',
-      X - 0.089,
-      Y + 0.113,
-      0.17 * r,
+      X - 0.094,
+      Y + 0.116,
+      0.18 * r,
       0.143,
-      0.315,
+      deer ? 0.352 : 0.315,
       0.099,
       coat,
       'matte',
@@ -207,13 +253,50 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
         black,
       )
     } else {
-      oval(X + 0.076, Y + 0.025, 0.144 * r, 0.083, 0.059, 0.026, dark, -0.28)
-      oval(X + 0.081, Y + 0.031, 0.154 * r, 0.048, still > 0.65 ? 0.008 : 0.042, 0.026, black)
-      if (still < 0.65) oval(X + 0.092, Y + 0.038, 0.166 * r, 0.011, 0.011, 0.008, '#fffaf1')
+      const turn = r * 0.32
+      oval(X + 0.077, Y + 0.024, 0.139 * r, 0.103, 0.073, 0.031, '#e0ae71', -0.24, turn)
+      oval(X + 0.078, Y + 0.029, 0.148 * r, 0.084, 0.063, 0.025, '#391c14', -0.21, turn)
+      m.shape(
+        'ball',
+        X + 0.081,
+        Y + 0.028,
+        0.155 * r,
+        0.062,
+        0.054,
+        0.037,
+        '#733d21',
+        'eye',
+        0,
+        turn,
+      )
+      oval(X + 0.086, Y + 0.031, 0.167 * r, 0.042, 0.044, 0.018, '#170f10', 0, turn)
+      oval(X + 0.093, Y + 0.041, 0.175 * r, 0.013, 0.013, 0.007, '#fffaf1')
+      m.curve(
+        [
+          [X + 0.024, Y + 0.057, 0.155 * r],
+          [X + 0.069, Y + 0.063, 0.15 * r],
+          [X + 0.124, Y + 0.029, 0.132 * r],
+        ],
+        0.009,
+        dark,
+        'matte',
+        8,
+      )
     }
     if (deer) {
       const z = 0.102 * r
-      const horn = '#ab8257'
+      const horn = '#a6794b'
+      for (let j = 0; j < 3; j++)
+        oval(
+          X - 0.054 - 0.004 * j,
+          Y + 0.154 + 0.011 * j,
+          z * (1.12 + 0.041 * j),
+          0.067 - 0.008 * j,
+          0.018,
+          0.063 - 0.005 * j,
+          '#7a4d2b',
+          0.42,
+        )
       m.curve(
         [
           [X - 0.04, Y + 0.115, z],
@@ -237,128 +320,30 @@ export function animal(m: Model, deer: boolean, pose = 0, shorn = 0, peel = 0, b
         'matte',
         'antler',
       )
-      rod(X - 0.134, Y + 0.311, z * 1.66, X - 0.261, Y + 0.415, z * 2.25, 0.034, horn, 'matte', 'antler')
-      rod(X - 0.089, Y + 0.221, z * 1.35, X + 0.043, Y + 0.367, z * 1.78, 0.031, horn, 'matte', 'antler')
-    }
-  }
-}
-export function avatar(parent: T.Scene) {
-  const group = new T.Group()
-  parent.add(group)
-  const limbs: T.Group[] = []
-  const body = new Model(),
-    ink = '#243142',
-    cloth = '#376186'
-  for (const side of [-1, 1]) {
-    for (const arm of [false, true]) {
-      const limb = new T.Group(),
-        m = new Model()
-      limb.position.set(side * (arm ? 0.263 : 0.114), arm ? 1.362 : 0.861, 0)
-      if (arm) {
-        m.oval(0, -0.125, 0, 0.173, 0.437, 0.204, cloth, side * 0.12)
-        m.rod(side * 0.024, -0.28, 0, side * 0.03, -0.55, 0.072, 0.148, cloth, 'linen', 'twig')
-        m.oval(0.03 * side, -0.62, 0.068, 0.102, 0.211, 0.126, '#d69466')
-      } else {
-        m.oval(0, -0.195, 0, 0.208, 0.529, 0.24, ink)
-        m.rod(0, -0.375, 0, 0, -0.77, 0, 0.177, ink, 'matte', 'twig')
-        m.oval(0, -0.776, 0.044, 0.174, 0.18, 0.323, umber)
-      }
-      m.bake(limb)
-      group.add(limb)
-      limbs.push(limb)
-    }
-    body.oval(0.08 * side, 1.64, 0.141, 0.027, 0.014, 0.023, black)
-    body.oval(0.145 * side, 1.636, 0, 0.043, 0.079, 0.056, skin)
-  }
-  body.oval(0, 1.119, 0, 0.529, 0.73, 0.338, cloth)
-  body.rod(0, 1.385, 0, 0, 1.557, 0, 0.167, skin)
-  body.shape('barrel', 0, 0.926, 0, 0.464, 0.29, 0.299, cloth)
-  body.shape('barrel', 0, 0.97, 0, 0.502, 0.076, 0.332, umber)
-  body.oval(0, 1.631, 0, 0.302, 0.395, 0.326, '#cb906a')
-  body.oval(0, 1.69, -0.049, 0.315, 0.322, 0.307, '#432c21')
-  body.oval(0, 1.786, -0.04, 0.295, 0.136, 0.276, '#182535')
-  body.bake(group)
-  return { group, limbs }
-}
-export function hands(parent: T.Group) {
-  const m = new Model(),
-    tan = '#bb794e',
-    leather = '#75432b'
-  m.rod(0, 0, 0.65, 0, 0, -0.016, 0.249, '#41617b', 'linen', 'twig')
-  m.shape('barrel', 0, 0, 0.044, 0.218, 0.119, 0.214, leather, 'wood', 0, 0, Math.PI / 2)
-  for (const z of [0, 0.085]) m.shape('hoop', 0, 0, z, 0.217, 0.215, 0.192, '#cd974c', 'steel')
-  m.oval(0, -0.01, -0.105, 0.16, 0.132, 0.235, tan)
-  m.oval(0, 0.004, -0.047, 0.147, 0.151, 0.174, tan)
-  m.oval(-0.063, 0.037, -0.124, 0.064, 0.076, 0.139, tan, -0.18, -0.34)
-  m.oval(-0.044, 0.055, -0.187, 0.053, 0.049, 0.092, tan, 0.18, -0.6)
-  for (let i = 0; i < 4; i++) {
-    const x = (i - 1.5) * 0.035
-    m.oval(x, 0.009 - i * 0.006, -0.177, 0.043, 0.109 - i * 0.007, 0.089, tan, 0.14, 0, 0.4)
-    m.oval(x, -0.034, -0.195, 0.04, 0.064, 0.076, '#bf7749', 0, 0, -0.56)
-  }
-  m.bake(parent, false)
-  const tools = Array.from({ length: 9 }, (_, i) => {
-    const tool = new T.Group(),
-      b = new Model()
-    parent.add(tool)
-    if (i === 1) {
-      b.shape('barrel', 0, 0.103, -0.188, 0.156, 0.138, 0.135, '#b38453', 'linen')
-      for (let j = 0; j < 52; j++)
-        b.oval(
-          0.115 * (noise(j) - 0.5),
-          0.176 + 0.014 * noise(j + 30),
-          -0.184 + 0.095 * (noise(j + 15) - 0.5),
-          0.021,
-          0.012,
-          0.013,
-          '#f8c45b',
-          0,
-          j,
-        )
-    } else if (i === 3) {
-      for (let j = 0; j < 13; j++) {
-        const x = (noise(j) - 0.5) * 0.126,
-          z = -0.216 + noise(j + 20) * 0.06,
-          h = 0.233 + noise(j + 6) * 0.125
-        b.rod(0, 0, -0.202, x, h, z, 0.006, '#ca8931')
-        for (const r of [-1, 1])
-          for (let k = 0; k < 8; k++)
-            b.oval(x + r * 0.009, h + k * 0.013, z, 0.019, 0.044, 0.018, '#ebbd57', -r * 0.53)
-      }
-    } else if (i === 2 || i === 6) {
-      b.rod(-0.022, -0.13, -0.204, 0.043, 0.391, -0.253, 0.042, '#b88454', 'wood')
-      b.shape('round', 0.028, 0.38, -0.244, i === 6 ? 0.231 : 0.142, 0.087, 0.08, '#9299a1', 'steel')
-      if (i === 2) b.shape('round', -0.095, 0.318, -0.244, 0.167, 0.027, 0.142, '#7c8482', 'steel', 0.63)
-    } else if (i === 4) {
-      for (const r of [-1, 1]) {
-        b.shape('hoop', r * 0.046, 0.106, -0.209, 0.098, 0.135, 0.42, '#5a3e2c', 'steel')
-        b.rod(r * 0.046, 0.156, -0.209, -r * 0.049, 0.412, -0.221, 0.027, '#bbc4cb', 'steel', 'twig')
-      }
-    } else if (i === 7 || i === 8)
-      b.shape(
-        'round',
-        0,
-        0.171,
-        -0.21,
-        0.226,
-        0.245,
-        0.113,
-        i === 7 ? '#c4bdb4' : '#995830',
-        i === 7 ? 'stone' : 'wood',
+      rod(
+        X - 0.134,
+        Y + 0.311,
+        z * 1.66,
+        X - 0.261,
+        Y + 0.415,
+        z * 2.25,
+        0.034,
+        horn,
+        'matte',
+        'antler',
       )
-    else if (i === 5)
-      for (let j = 0; j < 38; j++)
-        b.oval(
-          noise(j) * 0.147 - 0.074,
-          0.109 + noise(j + 100) * 0.153,
-          noise(j + 30) * 0.134 - 0.28,
-          0.118,
-          0.129,
-          0.123,
-          cream,
-        )
-    b.bake(tool, false)
-    return tool
-  })
-  return (selected: number) => tools.forEach((tool, i) => (tool.visible = i === selected))
+      rod(
+        X - 0.089,
+        Y + 0.221,
+        z * 1.35,
+        X + 0.043,
+        Y + 0.367,
+        z * 1.78,
+        0.031,
+        horn,
+        'matte',
+        'antler',
+      )
+    }
+  }
 }

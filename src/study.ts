@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { contactShading } from './contacts'
 import { observations, type Lesson } from './lessons'
 import { drawStation } from './workshop'
 import { clamp } from './actors'
@@ -55,6 +56,7 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(29, 1, 0.025, 42),
     subject = new T.Group()
+  const renderModel = contactShading(renderer, camera)
   const paint = document.createElement('canvas')
   paint.width = paint.height = 768
   const ctx = paint.getContext('2d')!,
@@ -68,11 +70,11 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
   bg.colorSpace = T.SRGBColorSpace
   scene.background = bg
   const key = new T.DirectionalLight('#fff3e2', 2.66),
-    rim = new T.DirectionalLight('#ffe9d1', 1.52)
+    rim = new T.DirectionalLight('#ffe3b4', 2.14)
   const glow = new T.PointLight('#ff9b42', 0, 2.3, 1.7)
   scene.add(glow)
-  key.position.set(-2.6, 5.8, 3.1)
-  rim.position.set(2, 3, -4)
+  key.position.set(-3.6, 5.6, 3.3)
+  rim.position.set(2.1, 2.6, -4.5)
   key.castShadow = true
   key.shadow.mapSize.set(1536, 1536)
   Object.assign(key.shadow.camera, {
@@ -86,10 +88,13 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
   key.shadow.bias = -0.00012
   key.shadow.normalBias = 0.0035
   key.shadow.radius = 3
-  const floor = new T.Mesh(new T.PlaneGeometry(16, 16), new T.ShadowMaterial({ opacity: 0.4 }))
+  const floor = new T.Mesh(
+    new T.PlaneGeometry(16, 16),
+    new T.ShadowMaterial({ opacity: 0.24, depthWrite: false }),
+  )
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
-  scene.add(subject, key, rim, floor, new T.HemisphereLight('#edf6ff', '#e3b893', 1.24))
+  scene.add(subject, key, rim, floor, new T.HemisphereLight('#dfedff', '#ebbf9d', 1.13))
   let timeline: ReturnType<typeof demoTimeline>
   let lesson: Lesson,
     time = 0,
@@ -417,8 +422,7 @@ export function studyPlayer(renderer: T.WebGLRenderer, onExit: (complete: boolea
         (Math.abs(start - px) < 24 && Math.abs(end - py) < tag.offsetHeight)
     }
     svg.style.display = tag.hidden ? 'none' : 'block'
-    renderer.clear()
-    renderer.render(scene, camera)
+    renderModel(scene)
   }
   return { open, render, keyboard, frameVillage, practice, orbit, magnify, resetView }
 }
